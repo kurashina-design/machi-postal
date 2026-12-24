@@ -1,4 +1,4 @@
-import design.kurashina.machi.Postal;
+import jp.kurashina.machipostal.Postal;
 
 import java.nio.file.*;
 import java.util.*;

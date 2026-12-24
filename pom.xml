@@ -1,14 +1,23 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>design.kurashina</groupId>
+  <groupId>jp.kurashina</groupId>
   <artifactId>machi-postal</artifactId>
   <version>0.1.0-SNAPSHOT</version>
+  <description>Offline Japanese postal code lookup and address autocomplete for Java, Node.js, and Python, built from the official Japan Post data / 日本郵便の公式データによる、郵便番号の住所検索と住所補完のオフラインライブラリ（Java・Node.js・Python）</description>
   <licenses>
     <license>
       <name>MIT</name>
       <url>https://opensource.org/license/mit</url>
     </license>
   </licenses>
+  <developers>
+    <developer>
+      <name>Tomohiro Kaneda</name>
+      <email>oss@kurashina.jp</email>
+      <organization>Kurashina Design</organization>
+      <organizationUrl>https://github.com/kurashina-design</organizationUrl>
+    </developer>
+  </developers>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

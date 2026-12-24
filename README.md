@@ -20,7 +20,7 @@ Java・Python・Node.js に対応しています。開発中のため、パッ�
 ルートで `mvn clean package` を実行し、生成された JAR をクラスパスに追加します。
 
 ```java
-import design.kurashina.machi.Postal;
+import jp.kurashina.machipostal.Postal;
 
 var addresses = Postal.lookup("100-0001");
 System.out.println(addresses.get(0).town()); // 千代田

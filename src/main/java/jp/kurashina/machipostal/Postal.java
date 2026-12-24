@@ -1,4 +1,4 @@
-package design.kurashina.machi;
+package jp.kurashina.machipostal;
 
 import java.io.*;
 import java.net.JarURLConnection;
