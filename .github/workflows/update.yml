@@ -1,0 +1,58 @@
+name: Update postal data
+on:
+  schedule:
+    - cron: '17 21 1 * *'
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Refresh from Japan Post
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsSL --retry 3 --max-time 120 https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip -o postal.zip
+          curl -fsSL --retry 3 --max-time 120 https://www.post.japanpost.jp/service/search/zipcode/download/office/zip/jigyosyo.zip -o office.zip
+          python3 update.py postal.zip office.zip
+      - run: sh tests/check.sh
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        with:
+          name: postal
+          path: machi_postal/data/
+          retention-days: 1
+
+  commit:
+    needs: check
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: postal
+          path: generated/
+      - run: |
+          rsync -a --delete generated/ machi_postal/data/
+          git add -A machi_postal/data
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update Japan Post data'
+            git push
+          fi

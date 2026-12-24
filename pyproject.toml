@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "machi-postal"
+version = "0.1.0"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+packages = ["machi_postal"]
+
+[tool.setuptools.package-data]
+machi_postal = ["data/*.tsv", "__init__.pyi", "py.typed"]
