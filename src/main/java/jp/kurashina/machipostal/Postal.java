@@ -2,8 +2,11 @@ package jp.kurashina.machipostal;
 
 import java.io.*;
 import java.net.JarURLConnection;
+import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /** Offline lookup of Japanese postal codes. All methods are thread-safe. */
@@ -13,39 +16,145 @@ public final class Postal {
 
     private Postal() {}
 
-    /**
-     * The part of an address shared by every entry of a postal code. Undetermined fields are empty.
-     *
-     * @param prefecture prefecture
-     * @param city city, ward, town, or village
-     * @param town town name; for some high-rise buildings it includes the building name and floor
-     */
-    public record AutocompleteAddress(String prefecture, String city, String town) {}
+    /** The part of an address shared by every entry of a postal code. Undetermined fields are empty. */
+    public static final class AutocompleteAddress {
+        private final String prefecture;
+        private final String city;
+        private final String town;
 
-    /**
-     * One entry of the Japan Post data, as published.
-     *
-     * @param prefecture prefecture
-     * @param city city, ward, town, or village
-     * @param town original text, which can be a notice such as 以下に掲載がない場合
-     * @param businessName business name, or null for an ordinary address
-     * @param street street and building of a business (may be empty), or null for an ordinary address
-     */
-    public record Address(String prefecture, String city, String town,
-                          String businessName, String street) {
+        AutocompleteAddress(String prefecture, String city, String town) {
+            this.prefecture = prefecture;
+            this.city = city;
+            this.town = town;
+        }
+
         /**
-         * Creates an ordinary address, without a business.
+         * Returns the prefecture.
          *
-         * @param prefecture prefecture
-         * @param city city, ward, town, or village
-         * @param town town name
+         * @return the prefecture
          */
-        public Address(String prefecture, String city, String town) {
-            this(prefecture, city, town, null, null);
+        public String prefecture() {
+            return prefecture;
+        }
+
+        /**
+         * Returns the city, ward, town, or village, or an empty string.
+         *
+         * @return the city, ward, town, or village, or an empty string
+         */
+        public String city() {
+            return city;
+        }
+
+        /**
+         * Returns the town name, or an empty string; for some high-rise buildings it includes the building name and floor.
+         *
+         * @return the town name, or an empty string; for some high-rise buildings it includes the building name and floor
+         */
+        public String town() {
+            return town;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof AutocompleteAddress)) return false;
+            AutocompleteAddress that = (AutocompleteAddress) other;
+            return prefecture.equals(that.prefecture) && city.equals(that.city) && town.equals(that.town);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(prefecture, city, town);
+        }
+
+        @Override
+        public String toString() {
+            return "AutocompleteAddress[prefecture=" + prefecture + ", city=" + city + ", town=" + town + "]";
         }
     }
 
-    private static final Map<String, byte[]> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
+    /** One entry of the Japan Post data, as published. */
+    public static final class Address {
+        private final String prefecture;
+        private final String city;
+        private final String town;
+        private final String businessName;
+        private final String street;
+
+        Address(String prefecture, String city, String town, String businessName, String street) {
+            this.prefecture = prefecture;
+            this.city = city;
+            this.town = town;
+            this.businessName = businessName;
+            this.street = street;
+        }
+
+        /**
+         * Returns the prefecture.
+         *
+         * @return the prefecture
+         */
+        public String prefecture() {
+            return prefecture;
+        }
+
+        /**
+         * Returns the city, ward, town, or village.
+         *
+         * @return the city, ward, town, or village
+         */
+        public String city() {
+            return city;
+        }
+
+        /**
+         * Returns the original town text, which can be a notice such as 以下に掲載がない場合.
+         *
+         * @return the original town text, which can be a notice such as 以下に掲載がない場合
+         */
+        public String town() {
+            return town;
+        }
+
+        /**
+         * Returns the business name, or null for an ordinary address.
+         *
+         * @return the business name, or null for an ordinary address
+         */
+        public String businessName() {
+            return businessName;
+        }
+
+        /**
+         * Returns the street and building of a business (may be empty), or null for an ordinary address.
+         *
+         * @return the street and building of a business (may be empty), or null for an ordinary address
+         */
+        public String street() {
+            return street;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof Address)) return false;
+            Address that = (Address) other;
+            return prefecture.equals(that.prefecture) && city.equals(that.city) && town.equals(that.town)
+                    && Objects.equals(businessName, that.businessName) && Objects.equals(street, that.street);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(prefecture, city, town, businessName, street);
+        }
+
+        @Override
+        public String toString() {
+            return "Address[prefecture=" + prefecture + ", city=" + city + ", town=" + town
+                    + ", businessName=" + businessName + ", street=" + street + "]";
+        }
+    }
+
+    private static final Map<String, byte[]> CACHE = new LinkedHashMap<String, byte[]>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, byte[]> entry) {
             return size() > 16;
@@ -59,31 +168,39 @@ public final class Postal {
         String entryName = "machi_postal/data/".concat(prefix).concat(".tsv");
         try {
             if (dataJar == null) {
-                var resource = Postal.class.getResource("/".concat(entryName));
+                URL resource = Postal.class.getResource("/".concat(entryName));
                 if (resource == null) return new byte[0];
-                var connection = resource.openConnection();
-                if (connection instanceof JarURLConnection jar && jar.getUseCaches()
+                URLConnection connection = resource.openConnection();
+                JarURLConnection jar = connection instanceof JarURLConnection
+                        ? (JarURLConnection) connection : null;
+                if (jar != null && jar.getUseCaches()
                         && "file".equals(jar.getJarFileURL().getProtocol())
                         && entryName.equals(jar.getEntryName())) {
                     dataJar = jar.getJarFile();
                 } else {
-                    try (var stream = connection.getInputStream()) {
-                        return stream.readAllBytes();
+                    try (InputStream stream = connection.getInputStream()) {
+                        return readAll(stream);
                     }
                 }
             }
-            var entry = dataJar.getJarEntry(entryName);
+            JarEntry entry = dataJar.getJarEntry(entryName);
             if (entry == null) return new byte[0];
-            try (var stream = dataJar.getInputStream(entry)) {
+            try (DataInputStream stream = new DataInputStream(dataJar.getInputStream(entry))) {
                 byte[] data = new byte[Math.toIntExact(entry.getSize())];
-                if (stream.readNBytes(data, 0, data.length) != data.length) {
-                    throw new EOFException(entryName);
-                }
+                stream.readFully(data);
                 return data;
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static byte[] readAll(InputStream stream) throws IOException {
+        ByteArrayOutputStream result = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = stream.read(buffer)) >= 0) result.write(buffer, 0, count);
+        return result.toByteArray();
     }
 
     private static int compare(byte[] data, int start, String code) {
@@ -166,7 +283,7 @@ public final class Postal {
         byte[] data = partition(key.substring(0, 3));
         int pos = lowerBound(data, key);
         if (pos >= data.length || compare(data, pos, key) != 0) return Optional.empty();
-        var row = fields(data, pos, lineEnd(data, pos));
+        String[] row = fields(data, pos, lineEnd(data, pos));
         if (row.length == 4 || row.length == 6) {
             String tag = row[row.length - 1];
             if (tag.equals("0")) return Optional.empty();
@@ -187,17 +304,17 @@ public final class Postal {
      */
     public static List<Address> lookup(String code) {
         String key = normalize(code);
-        if (key == null) return List.of();
+        if (key == null) return Collections.emptyList();
         byte[] data = partition(key.substring(0, 3));
-        var results = new ArrayList<Address>();
+        List<Address> results = new ArrayList<>();
         int pos = lowerBound(data, key);
         while (pos < data.length && compare(data, pos, key) == 0) {
             int end = lineEnd(data, pos);
-            var fields = fields(data, pos, end);
-            results.add(fields.length < 5 ? new Address(fields[0], fields[1], fields[2])
+            String[] fields = fields(data, pos, end);
+            results.add(fields.length < 5 ? new Address(fields[0], fields[1], fields[2], null, null)
                     : new Address(fields[0], fields[1], fields[2], fields[3], fields[4]));
             pos = end + 1;
         }
-        return List.copyOf(results);
+        return Collections.unmodifiableList(results);
     }
 }

@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 expected=$(mktemp)
-trap 'rm -f "$expected"' EXIT
+classes=$(mktemp -d)
+trap 'rm -rf "$expected" "$classes"' EXIT
 python3 - "$expected" <<'PY'
 import re
 import sys
@@ -103,4 +104,7 @@ assert.deepEqual(lookup('0000000'), [])
 assert.deepEqual(lookup('1000001'), chiyoda)
 JS
 mvn -q package
-java -ea -cp 'target/*' tests/Lookup.java "$expected"
+# TEST_JAVA can name an older runtime, such as Java 8.
+javac --release 8 -Xlint:-options -encoding UTF-8 -cp 'target/*' -d "$classes" tests/Lookup.java
+"${TEST_JAVA:-java}" -version
+"${TEST_JAVA:-java}" -ea -cp "target/*:$classes" Lookup "$expected"

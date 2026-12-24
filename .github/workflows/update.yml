@@ -20,14 +20,17 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          # Build with 17 (the last one is the default) and test on 8.
+          java-version: |
+            8
+            17
       - name: Refresh from Japan Post
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           curl -fsSL --retry 3 --max-time 120 https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip -o postal.zip
           curl -fsSL --retry 3 --max-time 120 https://www.post.japanpost.jp/service/search/zipcode/download/office/zip/jigyosyo.zip -o office.zip
           python3 update.py postal.zip office.zip
-      - run: sh tests/check.sh
+      - run: TEST_JAVA="$JAVA_HOME_8_X64/bin/java" sh tests/check.sh
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         with:

@@ -25,14 +25,15 @@ Java・Python・Node.js に対応しています。開発中のため、パッ�
 
 `lookup()` の戻り値は都道府県、市区町村、町域、事業所名、番地を持つ候補のリストです。該当なしは空のリストです。
 
-### Java 17 以上
+### Java 8 以上
 
-ルートで `mvn clean package` を実行し、生成された JAR をクラスパスに追加します。
+ビルドには JDK 9 以上が必要です。ルートで `mvn clean package` を実行し、生成された JAR をクラスパスに追加します。
 
 ```java
+import java.util.List;
 import jp.kurashina.machipostal.Postal;
 
-var addresses = Postal.lookup("100-0001");
+List<Postal.Address> addresses = Postal.lookup("100-0001");
 System.out.println(addresses.get(0).town()); // 千代田
 ```
 
