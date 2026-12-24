@@ -100,3 +100,7 @@ sh tests/check.sh
 
 - [町域の加工ルール](postal_rules.py)
 - [補完結果の代表例40件](tests/cases.tsv)
+
+## ライセンス
+
+[MIT License](LICENSE)。ライセンスの考え方は [Kurashina Design オープンソース方針](https://github.com/kurashina-design/.github/blob/main/OPEN_SOURCE_POLICY.ja.md)を参照してください。
