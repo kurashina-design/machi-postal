@@ -6,13 +6,40 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.jar.JarFile;
 
+/** Offline lookup of Japanese postal codes. All methods are thread-safe. */
 public final class Postal {
+    private static final String SPACES = "\t\n\r \u00a0\u3000";
+    private static final String HYPHENS = "-\u2010\u2011\u2012\u2013\u2014\u2015\u2212\u30fc\uff0d\uff70";
+
     private Postal() {}
 
+    /**
+     * The part of an address shared by every entry of a postal code. Undetermined fields are empty.
+     *
+     * @param prefecture prefecture
+     * @param city city, ward, town, or village
+     * @param town town name; for some high-rise buildings it includes the building name and floor
+     */
     public record AutocompleteAddress(String prefecture, String city, String town) {}
 
+    /**
+     * One entry of the Japan Post data, as published.
+     *
+     * @param prefecture prefecture
+     * @param city city, ward, town, or village
+     * @param town original text, which can be a notice such as 以下に掲載がない場合
+     * @param businessName business name, or null for an ordinary address
+     * @param street street and building of a business (may be empty), or null for an ordinary address
+     */
     public record Address(String prefecture, String city, String town,
                           String businessName, String street) {
+        /**
+         * Creates an ordinary address, without a business.
+         *
+         * @param prefecture prefecture
+         * @param city city, ward, town, or village
+         * @param town town name
+         */
         public Address(String prefecture, String city, String town) {
             this(prefecture, city, town, null, null);
         }
@@ -84,17 +111,30 @@ public final class Postal {
         return low;
     }
 
-    private static boolean isValid(String code) {
-        if (code == null || (code.length() != 7 && code.length() != 8)) return false;
-        for (int i = 0; i < code.length(); i++) {
-            char ch = code.charAt(i);
-            if (i == 3 && code.length() == 8) {
-                if (ch != '-') return false;
-            } else if (ch < '0' || ch > '9') {
-                return false;
-            }
+    private static boolean isSpace(char ch) {
+        return SPACES.indexOf(ch) >= 0;
+    }
+
+    // Returns seven ASCII digits, or null. Keep the rules in sync with the other languages.
+    private static String normalize(String code) {
+        if (code == null) return null;
+        int start = 0, end = code.length();
+        while (start < end && isSpace(code.charAt(start))) start++;
+        while (end > start && isSpace(code.charAt(end - 1))) end--;
+        if (start < end && code.charAt(start) == '\u3012') {
+            start++;
+            while (start < end && isSpace(code.charAt(start))) start++;
         }
-        return true;
+        int length = end - start;
+        if (length != 7 && (length != 8 || HYPHENS.indexOf(code.charAt(start + 3)) < 0)) return null;
+        char[] digits = new char[7];
+        for (int i = 0; i < 7; i++) {
+            char ch = code.charAt(start + (length == 8 && i >= 3 ? i + 1 : i));
+            if (ch >= '\uff10' && ch <= '\uff19') ch -= '\uff10' - '0';
+            if (ch < '0' || ch > '9') return null;
+            digits[i] = ch;
+        }
+        return new String(digits);
     }
 
     private static byte[] partition(String prefix) {
@@ -114,10 +154,16 @@ public final class Postal {
         return new String(data, pos + 8, limit - pos - 8, StandardCharsets.UTF_8).split("\t", -1);
     }
 
+    /**
+     * Returns the address to fill into a form. Accepts the same input as {@link #lookup}.
+     *
+     * @param code postal code
+     * @return the shared part, or empty if not even the prefecture can be determined
+     */
     public static Optional<AutocompleteAddress> autocomplete(String code) {
-        if (!isValid(code)) return Optional.empty();
-        byte[] data = partition(code.substring(0, 3));
-        String key = code.replace("-", "");
+        String key = normalize(code);
+        if (key == null) return Optional.empty();
+        byte[] data = partition(key.substring(0, 3));
         int pos = lowerBound(data, key);
         if (pos >= data.length || compare(data, pos, key) != 0) return Optional.empty();
         var row = fields(data, pos, lineEnd(data, pos));
@@ -130,10 +176,19 @@ public final class Postal {
         return Optional.of(new AutocompleteAddress(row[0], row[1], row[2]));
     }
 
+    /**
+     * Returns every entry for a postal code.
+     *
+     * <p>Accepts seven digits with an optional hyphen after the third. Full-width
+     * characters, a leading postal mark (〒), and surrounding spaces are also accepted.
+     *
+     * @param code postal code
+     * @return an unmodifiable list, empty if the code is null, malformed, or unknown
+     */
     public static List<Address> lookup(String code) {
-        if (!isValid(code)) return List.of();
-        byte[] data = partition(code.substring(0, 3));
-        String key = code.replace("-", "");
+        String key = normalize(code);
+        if (key == null) return List.of();
+        byte[] data = partition(key.substring(0, 3));
         var results = new ArrayList<Address>();
         int pos = lowerBound(data, key);
         while (pos < data.length && compare(data, pos, key) == 0) {

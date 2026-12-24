@@ -9,5 +9,6 @@
   },
   "license": "MIT",
   "main": "index.js",
-  "files": ["index.js", "machi_postal/data/*.tsv"]
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "machi_postal/data/*.tsv"]
 }

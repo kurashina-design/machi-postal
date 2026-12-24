@@ -13,7 +13,17 @@ Java・Python・Node.js に対応しています。開発中のため、パッ�
 
 ## 使い方
 
-どちらのAPIにも半角数字7桁または `NNN-NNNN` 形式の文字列を渡します。先頭のゼロを残してください。`lookup()` の戻り値は都道府県、市区町村、町域を持つ候補のリストです。形式が不正な文字列や未登録の番号には空のリストを返します。
+どちらのAPIにも郵便番号を文字列で渡します。
+
+| 渡す値 | 結果 |
+|---|---|
+| `1000001`、`100-0001` | 検索する |
+| `１００－０００１`（全角の数字とハイフン）、`〒100-0001`、前後に空白がある文字列 | 上と同じ番号として検索する |
+| 桁数が違うなど形式が不正な文字列、未登録の番号 | 該当なし |
+| `null`、`None`、`undefined` | 空欄とみなして該当なし |
+| 数値など文字列以外 | Python と Node.js では `TypeError`（数値にすると先頭のゼロが失われるため） |
+
+`lookup()` の戻り値は都道府県、市区町村、町域、事業所名、番地を持つ候補のリストです。該当なしは空のリストです。
 
 ### Java 17 以上
 
@@ -46,7 +56,7 @@ console.log(lookup('0040000').map(a => a.city)) // 札幌市厚別区、札幌�
 
 ## フォームへの住所補完
 
-`autocomplete()` は都道府県・市区町村・町域の3項目を返します。確定できない項目は空文字です。都道府県も決められない場合、未登録の番号、形式不正な文字列では値を返しません（Javaは `Optional.empty()`、Pythonは `None`、Node.jsは `null`）。
+`autocomplete()` は都道府県・市区町村・町域の3項目を返します。確定できない項目は空文字です。都道府県も決められない場合、該当なしの場合は値を返しません（Javaは `Optional.empty()`、Pythonは `None`、Node.jsは `null`）。
 
 ```java
 Postal.autocomplete("001-0010").ifPresent(a -> System.out.println(a.town())); // 北十条西
@@ -79,7 +89,7 @@ console.log(autocomplete('011-0951'))
 | Python | `address.business_name` | `address.street` |
 | Node.js | `address.businessName` | `address.street` |
 
-一般住所では追加項目は Java で null、Node.js で undefined です。Python は事業所のみ `OfficeAddress` を返すので、`isinstance(address, OfficeAddress)` で判別できます。事業所の町域や番地が原文で空欄なら空文字を返します。
+一般の住所では、どちらの項目も `null`（Python は `None`）です。事業所かどうかは、事業所名が `null` かどうかで判別できます。事業所の町域や番地が原文で空欄なら空文字を返します。
 
 ## データ更新
 

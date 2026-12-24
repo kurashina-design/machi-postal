@@ -13,10 +13,16 @@ class Lookup {
         assert Postal.lookup("1008370").size() > 1;
         assert Postal.lookup("0040000").size() == 2;
         assert Postal.lookup("0000000").isEmpty();
-        for (String invalid : new String[]{null, "", "100000", "10000001", "100--0001",
-                "10-00001", "1000001-", "100 0001", "１０００００１", "100000a", "1000001\n"}) {
-            assert Postal.autocomplete(invalid).isEmpty() : invalid;
-            assert Postal.lookup(invalid).isEmpty() : invalid;
+        assert Postal.lookup(null).isEmpty() && Postal.autocomplete(null).isEmpty();
+        var escape = java.util.regex.Pattern.compile("\\\\u([0-9a-f]{4})");
+        for (String line : Files.readAllLines(Path.of("tests/inputs.tsv")).stream().skip(1).toList()) {
+            String[] row = line.split("\t", -1);
+            String text = escape.matcher(row[0]).replaceAll(
+                    m -> String.valueOf((char) Integer.parseInt(m.group(1), 16)));
+            boolean valid = !row[1].equals("-");
+            assert Postal.lookup(text).equals(valid ? Postal.lookup(row[1]) : List.of()) : line;
+            assert Postal.autocomplete(text).equals(
+                    valid ? Postal.autocomplete(row[1]) : Optional.empty()) : line;
         }
         try (var paths = Files.newDirectoryStream(Path.of("machi_postal/data"), "*.tsv")) {
             for (var path : paths) {

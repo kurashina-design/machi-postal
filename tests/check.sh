@@ -3,24 +3,34 @@ set -eu
 expected=$(mktemp)
 trap 'rm -f "$expected"' EXIT
 python3 - "$expected" <<'PY'
+import re
 import sys
 from pathlib import Path
 from itertools import groupby
 from postal_rules import common, normalize_town, encode_rows
 from machi_postal import autocomplete, AutocompleteAddress
-from machi_postal import Address, OfficeAddress, lookup, _index
+from machi_postal import Address, lookup, _index
 assert isinstance(lookup("1000001")[0], Address)
-for invalid in ("", "100000", "10000001", "10-00001", "1000001-", "１０００００１",
-                "100 0001", "1000001\n", "100000²", "100-000a", "100-00-1"):
-    assert lookup(invalid) == [] and autocomplete(invalid) is None, invalid
+for line in Path("tests/inputs.tsv").read_text(encoding="utf8").splitlines()[1:]:
+    text, code = line.split("\t")
+    text = re.sub(r"\\u([0-9a-f]{4})", lambda m: chr(int(m[1], 16)), text)
+    assert lookup(text) == ([] if code == "-" else lookup(code)), line
+    assert autocomplete(text) == (None if code == "-" else autocomplete(code)), line
+assert lookup(None) == [] and autocomplete(None) is None
+for function in (lookup, autocomplete):
+    for value in (1000001, b"1000001"):
+        try:
+            function(value)
+        except TypeError:
+            continue
+        raise AssertionError(value)
 office = lookup("060-8621")[0]
-assert isinstance(office, OfficeAddress)
 assert "日本経済新聞社" in office.business_name and office.street.startswith("６丁目")
 assert len(lookup("1008370")) > 1
 for i in range(30):
     lookup(f"{i:03d}0000")
 assert _index.cache_info().currsize == 16
-assert lookup("100-0001") == [("東京都", "千代田区", "千代田")]
+assert lookup("100-0001") == [("東京都", "千代田区", "千代田", None, None)]
 assert len(lookup("0040000")) == 2
 assert lookup("0000000") == lookup("100--0001") == []
 
@@ -36,7 +46,7 @@ with open(sys.argv[1], "w", encoding="utf8") as output:
         assert list(encode_rows(raw)) == lines, path
         for code, group in groupby(raw, lambda row: row[0]):
             rows = list(group)
-            assert lookup(code) == [row[1:] for row in rows], code
+            assert lookup(code) == [row[1:] if len(row) == 6 else row[1:] + (None, None) for row in rows], code
             values = [(r[1], r[2], normalize_town(*r[:4], len(r) == 6)[1]) for r in reversed(rows)]
             check(code, common(values))
 
@@ -48,7 +58,8 @@ PY
 node - "$expected" <<'JS'
 const { lookup, autocomplete } = require('.')
 const assert = require('node:assert/strict')
-assert.deepEqual(lookup('100-0001'), [{ prefecture: '東京都', city: '千代田区', town: '千代田' }])
+const chiyoda = [{ prefecture: '東京都', city: '千代田区', town: '千代田', businessName: null, street: null }]
+assert.deepEqual(lookup('100-0001'), chiyoda)
 const office = lookup('060-8621')[0]
 assert.ok(office.businessName.includes('日本経済新聞社') && office.street.startsWith('６丁目'))
 assert.ok(lookup('1008370').length > 1)
@@ -62,7 +73,7 @@ for (const file of fs.readdirSync('machi_postal/data').filter(f => f.endsWith('.
     if (!line) continue
     const [code, ...fields] = line.split('\t')
     if (!expected.has(code)) expected.set(code, [])
-    expected.get(code).push(fields.slice(0, fields.length >= 5 ? 5 : 3))
+    expected.get(code).push(fields.length >= 5 ? fields.slice(0, 5) : [...fields.slice(0, 3), null, null])
   }
   for (const [code, rows] of expected) {
     assert.deepEqual(lookup(code).map(a => Object.values(a)), rows, code)
@@ -73,11 +84,23 @@ for (const line of fs.readFileSync(process.argv[2], 'utf8').split(/\r?\n/)) {
   const [code, prefecture, city, town] = line.split('\t')
   assert.deepEqual(autocomplete(code), prefecture ? { prefecture, city, town } : null, code)
 }
-assert.equal(autocomplete('100--0001'), null)
+for (const line of fs.readFileSync('tests/inputs.tsv', 'utf8').split('\n').slice(1)) {
+  if (!line) continue
+  const [escaped, code] = line.split('\t')
+  const text = escaped.replace(/\\u([0-9a-f]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+  assert.deepEqual(lookup(text), code === '-' ? [] : lookup(code), line)
+  assert.deepEqual(autocomplete(text), code === '-' ? null : autocomplete(code), line)
+}
+for (const value of [null, undefined]) {
+  assert.deepEqual(lookup(value), [])
+  assert.equal(autocomplete(value), null)
+}
+assert.throws(() => lookup(1000001), TypeError)
+assert.throws(() => autocomplete(1000001), TypeError)
 // LRU eviction must not change previously returned objects or expose stale bytes.
 assert.deepEqual(lookup('0608621')[0], office)
 assert.deepEqual(lookup('0000000'), [])
-assert.deepEqual(lookup('1000001'), [{ prefecture: '東京都', city: '千代田区', town: '千代田' }])
+assert.deepEqual(lookup('1000001'), chiyoda)
 JS
 mvn -q package
 java -ea -cp 'target/*' tests/Lookup.java "$expected"

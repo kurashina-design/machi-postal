@@ -1,10 +1,12 @@
-from typing import NamedTuple, Optional, Union
+from typing import NamedTuple, Optional
 
 
 class Address(NamedTuple):
     prefecture: str
     city: str
     town: str
+    business_name: Optional[str] = None
+    street: Optional[str] = None
 
 
 class AutocompleteAddress(NamedTuple):
@@ -13,13 +15,5 @@ class AutocompleteAddress(NamedTuple):
     town: str
 
 
-class OfficeAddress(NamedTuple):
-    prefecture: str
-    city: str
-    town: str
-    business_name: str
-    street: str
-
-
-def lookup(code: str) -> list[Union[Address, OfficeAddress]]: ...
-def autocomplete(code: str) -> Optional[AutocompleteAddress]: ...
+def lookup(code: Optional[str]) -> list[Address]: ...
+def autocomplete(code: Optional[str]) -> Optional[AutocompleteAddress]: ...

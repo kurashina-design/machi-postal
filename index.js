@@ -5,6 +5,18 @@ const cache = new Map()
 const capacity = 16
 const empty = Buffer.alloc(0)
 
+// Keep the accepted characters in sync with the other languages.
+const pattern = /^[\t\n\r \u00a0\u3000]*(?:\u3012[\t\n\r \u00a0\u3000]*)?([0-9\uff10-\uff19]{3})[-\u2010-\u2015\u2212\u30fc\uff0d\uff70]?([0-9\uff10-\uff19]{4})[\t\n\r \u00a0\u3000]*$/
+
+// Returns seven ASCII digits, or null.
+function normalize(code) {
+  if (code === null || code === undefined) return null
+  if (typeof code !== 'string') throw new TypeError('code must be a string')
+  const match = pattern.exec(code)
+  if (!match) return null
+  return (match[1] + match[2]).replace(/[\uff10-\uff19]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+}
+
 function load(prefix) {
   let buffer = empty
   if (cache.size === capacity) {
@@ -63,21 +75,21 @@ function lowerBound(data, key) {
 }
 
 function search(code, complete) {
-  if (typeof code !== 'string' || !/^\d{3}-?\d{4}$/.test(code)) return complete ? null : []
-  const prefix = code.slice(0, 3)
+  const key = normalize(code)
+  if (key === null) return complete ? null : []
+  const prefix = key.slice(0, 3)
   const entry = cache.get(prefix) ?? load(prefix)
   cache.delete(prefix)
   cache.set(prefix, entry)
   const data = entry.data
 
-  const key = code.replace('-', '')
   const results = complete ? null : []
   let pos = lowerBound(data, key)
   while (pos < data.length && compare(data, pos, key) === 0) {
     const end = lineEnd(data, pos)
     const limit = data[end - 1] === 13 ? end - 1 : end
     const fields = data.toString('utf8', pos + 8, limit).split('\t')
-    const [prefecture, city, town, businessName, street] = fields
+    const [prefecture, city, town] = fields
     if (complete) {
       // Only the first row can have a precomputed override.
       if (fields.length === 4 || fields.length === 6) {
@@ -87,9 +99,12 @@ function search(code, complete) {
       }
       return Object.freeze({ prefecture, city, town })
     }
-    const address = { prefecture, city, town }
-    if (fields.length >= 5) Object.assign(address, { businessName, street })
-    results.push(Object.freeze(address))
+    const business = fields.length >= 5
+    results.push(Object.freeze({
+      prefecture, city, town,
+      businessName: business ? fields[3] : null,
+      street: business ? fields[4] : null
+    }))
     pos = end + 1
   }
   return results

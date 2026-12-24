@@ -1,15 +1,28 @@
+"""Offline lookup of Japanese postal codes."""
 import os
 from bisect import bisect_left
 from collections import namedtuple
 from functools import lru_cache
 
 
-Address = namedtuple("Address", "prefecture city town")
-AutocompleteAddress = namedtuple("AutocompleteAddress", Address._fields)
-AutocompleteAddress.__annotations__ = dict.fromkeys(Address._fields, str)
-OfficeAddress = namedtuple("OfficeAddress", "prefecture city town business_name street")
-Address.__annotations__ = dict.fromkeys(Address._fields, str)
-OfficeAddress.__annotations__ = dict.fromkeys(OfficeAddress._fields, str)
+# Static types are in __init__.pyi, so typing is not imported at run time.
+Address = namedtuple("Address", "prefecture city town business_name street", defaults=(None, None))
+Address.__doc__ = """One entry of the Japan Post data, as published.
+
+town is the original text, which can be a notice such as 以下に掲載がない場合.
+business_name and street are None for an ordinary address.
+"""
+AutocompleteAddress = namedtuple("AutocompleteAddress", "prefecture city town")
+AutocompleteAddress.__doc__ = """The part of an address shared by every entry of a postal code.
+
+Undetermined fields are empty. For some high-rise buildings, town includes
+the building name and floor.
+"""
+
+# Keep the accepted characters in sync with the other languages.
+_SPACES = "\t\n\r \u00a0\u3000"
+_HYPHENS = "-\u2010\u2011\u2012\u2013\u2014\u2015\u2212\u30fc\uff0d\uff70"
+_DIGITS = {0xFF10 + i: 0x30 + i for i in range(10)}
 
 _DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 _ON_DISK = os.path.isdir(_DATA_DIR)
@@ -32,29 +45,55 @@ def _index(prefix):
     return path.read_bytes().splitlines() if path.is_file() else []
 
 
-def _find(code):
+def _normalize(code):
+    """Return seven ASCII digits, or None."""
+    if code is None:
+        return None
     if not isinstance(code, str):
         raise TypeError("code must be a string")
-    if len(code) == 8 and code[3] == "-":
+    code = code.strip(_SPACES)
+    if code.startswith("\u3012"):
+        code = code[1:].lstrip(_SPACES)
+    if len(code) == 8 and code[3] in _HYPHENS:
         code = code[:3] + code[4:]
-    if len(code) != 7 or not code.isascii() or not code.isdigit():
+    if len(code) != 7:
+        return None
+    if not code.isascii():
+        code = code.translate(_DIGITS)
+    return code if code.isascii() and code.isdigit() else None
+
+
+def _find(code):
+    code = _normalize(code)
+    if code is None:
         return (), b"", 0
     rows = _index(code[:3])
     key = code.encode("ascii")
     return rows, key, bisect_left(rows, key)
 
 
-def lookup(code: str):
+def lookup(code):
+    """Return every entry for a postal code, or an empty list if there is none.
+
+    Accepts seven digits with an optional hyphen after the third. Full-width
+    characters, a leading 〒, and surrounding spaces are also accepted.
+    None gives an empty list; any other non-string raises TypeError.
+    """
     rows, key, pos = _find(code)
     results = []
     while pos < len(rows) and rows[pos].startswith(key):
         fields = rows[pos][8:].decode("utf-8").split("\t")
-        results.append(Address(*fields[:3]) if len(fields) < 5 else OfficeAddress(*fields[:5]))
+        results.append(Address(*fields[:3 if len(fields) < 5 else 5]))
         pos += 1
     return results
 
 
-def autocomplete(code: str):
+def autocomplete(code):
+    """Return the address to fill into a form.
+
+    None means that not even the prefecture can be determined. Accepts the
+    same input as lookup().
+    """
     rows, key, pos = _find(code)
     if pos == len(rows) or not rows[pos].startswith(key):
         return None
