@@ -101,7 +101,7 @@ System.out.println(Postal.lookup("060-8621").get(0).businessName()); // 株式�
 
 ## Data
 
-The data comes from the [address](https://www.post.japanpost.jp/service/search/zipcode/download/utf-zip.html) and [business](https://www.post.japanpost.jp/service/search/zipcode/download/office/index-zip.html) postal code files of Japan Post, which claims no copyright in them. See [NOTICE](https://github.com/kurashina-design/machi-postal/blob/main/NOTICE) for the sources and the processing. A GitHub Actions workflow checks for new data every month. An installed package never updates itself; new data arrives with a new version.
+The data comes from the [address](https://www.post.japanpost.jp/service/search/zipcode/download/utf-zip.html) and [business](https://www.post.japanpost.jp/service/search/zipcode/download/office/index-zip.html) postal code files of Japan Post, which claims no copyright in them. See [NOTICE](https://github.com/kurashina-design/machi-postal/blob/main/NOTICE) for the sources and the processing. A GitHub Actions workflow checks for new data every month. An installed package never updates itself; new data arrives with a new version. The middle number of a version is the date Japan Post published the data: `1.20261130.0` contains the data of November 30, 2026.
 
 The result is a starting point for input. It does not guarantee that an address exists or that mail can be delivered to it. machi-postal is not affiliated with or endorsed by Japan Post.
 

@@ -14,6 +14,9 @@ jobs:
   check:
     # 24.04 is the newest image with Python 3.9.
     runs-on: ubuntu-24.04
+    outputs:
+      address-date: ${{ steps.refresh.outputs.address-date }}
+      office-date: ${{ steps.refresh.outputs.office-date }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,12 +36,22 @@ jobs:
         with:
           python-version: '3.9'
       - name: Refresh from Japan Post
+        id: refresh
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
-          curl -fsSL --retry 3 --max-time 120 https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip -o postal.zip
-          curl -fsSL --retry 3 --max-time 120 https://www.post.japanpost.jp/service/search/zipcode/download/office/zip/jigyosyo.zip -o office.zip
+          # Saves the file and prints its Last-Modified header.
+          download() {
+            curl -fsSL --retry 3 --max-time 120 -w '%header{last-modified}' -o "$2" \
+              "https://www.post.japanpost.jp/service/search/zipcode/download/$1"
+          }
+          address=$(download utf/zip/utf_ken_all.zip postal.zip)
+          office=$(download office/zip/jigyosyo.zip office.zip)
           python3 update.py postal.zip office.zip
+          echo "address-date=$address" >> "$GITHUB_OUTPUT"
+          echo "office-date=$office" >> "$GITHUB_OUTPUT"
       - run: TEST_JAVA="$JAVA_HOME_8_X64/bin/java" sh tests/check.sh
+      - name: Build what Maven Central requires, unsigned
+        run: mvn -B -q -P central-release -Dgpg.skip clean package
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         with:
@@ -52,18 +65,40 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: postal
           path: generated/
-      - run: |
+      - name: Commit new data with its version
+        env:
+          ADDRESS_DATE: ${{ needs.check.outputs.address-date }}
+          OFFICE_DATE: ${{ needs.check.outputs.office-date }}
+          AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
           rsync -a --delete generated/ machi_postal/data/
+          rm -r generated
           git add -A machi_postal/data
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Update Japan Post data'
+          if git diff --cached --quiet; then
+            echo 'No new data.'
+            exit 0
+          fi
+          version=$(python3 release.py version "$ADDRESS_DATE" "$OFFICE_DATE")
+          if [ "$AUTO_RELEASE" = true ]; then
+            python3 release.py changelog data
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qam "Update Japan Post data ($version)"
+          if [ "$AUTO_RELEASE" = true ]; then
+            git tag "v$version"
+            git push --atomic origin HEAD "v$version"
+            # A push with this token starts no workflow, but this does. The
+            # release then waits for approval.
+            gh workflow run release.yml --ref "v$version" -f target=all
+          else
             git push
           fi

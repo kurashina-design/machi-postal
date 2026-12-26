@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+python3 release.py check
 expected=$(mktemp)
 classes=$(mktemp -d)
 trap 'rm -rf "$expected" "$classes"' EXIT
@@ -103,7 +104,8 @@ assert.deepEqual(lookup('0608621')[0], office)
 assert.deepEqual(lookup('0000000'), [])
 assert.deepEqual(lookup('1000001'), chiyoda)
 JS
-mvn -q package
+# Remove JARs of other versions, which would also match target/*.
+mvn -q clean package
 # TEST_JAVA can name an older runtime, such as Java 8.
 javac --release 8 -Xlint:-options -encoding UTF-8 -cp 'target/*' -d "$classes" tests/Lookup.java
 "${TEST_JAVA:-java}" -version

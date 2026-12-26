@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>jp.kurashina</groupId>
   <artifactId>machi-postal</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>1.20261130.0</version>
   <name>machi-postal</name>
   <description>Offline Japanese postal code lookup and address autocomplete for Java, Node.js, and Python, built from the official Japan Post data / 日本郵便の公式データによる、郵便番号の住所検索と住所補完のオフラインライブラリ（Java・Node.js・Python）</description>
   <url>https://github.com/kurashina-design/machi-postal</url>
@@ -52,4 +52,69 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- mvn -P central-release clean deploy: the sources and javadoc JARs, signatures, and the upload that
+         Maven Central requires. Run by hand with the Portal token in ~/.m2/settings.xml (server "central") and
+         the signing key in gpg-agent. CI builds this profile with -Dgpg.skip and without deploying. -->
+    <profile>
+      <id>central-release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.4.0</version>
+            <configuration>
+              <!-- The data is already in the main JAR. -->
+              <excludeResources>true</excludeResources>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals><goal>jar-no-fork</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.12.0</version>
+            <configuration>
+              <release>8</release>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals><goal>jar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <!-- Upload and validate, then stop: the deployment is published by hand on central.sonatype.com. -->
+              <autoPublish>false</autoPublish>
+              <waitUntil>validated</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
