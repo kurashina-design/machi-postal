@@ -1,117 +1,125 @@
 # machi-postal
 
-kurashina-design の machi シリーズ向けに、日本の郵便番号から住所候補をオフラインで検索するライブラリです。
+[日本語](https://github.com/kurashina-design/machi-postal/blob/main/README.ja.md)
 
-Java・Python・Node.js に対応しています。開発中のため、パッケージレジストリにはまだ公開していません。以下の例ではリポジトリ内のコードを使用します。
+Offline Japanese postal code lookup and address autocomplete for Java 8+, Node.js 22+ (with TypeScript definitions), and Python 3.9+, by Kurashina Design. Each package bundles the same data, built from the official Japan Post files, and has no runtime dependencies. No request leaves your application.
 
-| 目的 | API | 戻り値 |
-|---|---|---|
-| お問い合わせフォームの住所を補完する | `autocomplete(code)` | 全候補で確定できる住所を1件。都道府県も確定できなければ値なし |
-| 利用者に住所を選んでもらう、原文を確認する | `lookup(code)` | 収録項目を原文のまま全件。該当なしは空リスト |
+> machi-postal is in development and is not on any package registry yet. See [Build from source](#build-from-source).
 
-例えば `060-0000` は、`lookup()` では町域に「以下に掲載がない場合」を返します。`autocomplete()` は北海道・札幌市中央区までを返し、町域は空文字にします。
+## Features
 
-## 使い方
+- **Fills in only what is certain.** One postal code can cover several towns, cities, or even prefectures. `autocomplete` returns the part that every entry shares, so users never have to correct a wrong guess.
+- **Cleans up the official text for forms.** Notices such as 以下に掲載がない場合 and ranges such as （１〜４丁目） never end up in an input field.
+- **Keeps the original too.** `lookup` returns every entry as published, including the postal codes assigned to individual businesses.
+- **Accepts what people type.** `１００－０００１` and `〒100-0001` work as well as `100-0001`.
 
-どちらのAPIにも郵便番号を文字列で渡します。
+## Usage
 
-| 渡す値 | 結果 |
-|---|---|
-| `1000001`、`100-0001` | 検索する |
-| `１００－０００１`（全角の数字とハイフン）、`〒100-0001`、前後に空白がある文字列 | 上と同じ番号として検索する |
-| 桁数が違うなど形式が不正な文字列、未登録の番号 | 該当なし |
-| `null`、`None`、`undefined` | 空欄とみなして該当なし |
-| 数値など文字列以外 | Python と Node.js では `TypeError`（数値にすると先頭のゼロが失われるため） |
-
-`lookup()` の戻り値は都道府県、市区町村、町域、事業所名、番地を持つ候補のリストです。該当なしは空のリストです。
-
-### Java 8 以上
-
-ビルドには JDK 9 以上が必要です。ルートで `mvn clean package` を実行し、生成された JAR をクラスパスに追加します。
-
-```java
-import java.util.List;
-import jp.kurashina.machipostal.Postal;
-
-List<Postal.Address> addresses = Postal.lookup("100-0001");
-System.out.println(addresses.get(0).town()); // 千代田
-```
-
-### Python 3.9 以上
-
-ルートで直接インポートできます。別の環境では `python3 -m pip install .` で導入します。
-
-```python
-from machi_postal import lookup
-print(lookup("1000001")[0].town)  # 千代田
-```
-
-### Node.js
-
-ルートから実行する例です。
+### Fill in an address form
 
 ```js
-const { lookup } = require('.')
-console.log(lookup('0040000').map(a => a.city)) // 札幌市厚別区、札幌市清田区
+const { autocomplete } = require("@kurashina-design/machi-postal");
+
+// One town
+autocomplete("100-0001");
+// { prefecture: "東京都", city: "千代田区", town: "千代田" }
+
+// Several towns share this code, so the town is left empty
+autocomplete("011-0951");
+// { prefecture: "秋田県", city: "秋田市", town: "" }
+
+// Even the prefectures differ, or the code is unknown or malformed
+autocomplete("498-0000");
+// null
 ```
 
-## フォームへの住所補完
+Undetermined fields are empty strings. Do not overwrite text the user has already typed with them. For some high-rise buildings, `town` includes the building name and floor, such as 中央アエル１階.
 
-`autocomplete()` は都道府県・市区町村・町域の3項目を返します。確定できない項目は空文字です。都道府県も決められない場合、該当なしの場合は値を返しません（Javaは `Optional.empty()`、Pythonは `None`、Node.jsは `null`）。
+### Look up every entry
 
-```java
-Postal.autocomplete("001-0010").ifPresent(a -> System.out.println(a.town())); // 北十条西
+```js
+const { lookup } = require("@kurashina-design/machi-postal");
+
+// An ordinary address
+lookup("100-0001");
+// [ { prefecture: "東京都", city: "千代田区", town: "千代田", businessName: null, street: null } ]
+
+// A postal code assigned to a business
+lookup("060-8621");
+// [ { prefecture: "北海道", city: "札幌市中央区", town: "北一条西",
+//     businessName: "株式会社　日本経済新聞社　札幌支社", street: "６丁目１－２アーバンネット札幌ビル２Ｆ" } ]
+
+// The original text can be a notice rather than a town name
+lookup("060-0000");
+// [ { prefecture: "北海道", city: "札幌市中央区", town: "以下に掲載がない場合", businessName: null, street: null } ]
+
+// Unknown or malformed
+lookup("000-0000");
+// []
 ```
+
+`businessName` and `street` are `null` for ordinary addresses. Several businesses can share a postal code, so check every entry.
+
+### Python
 
 ```python
-from machi_postal import autocomplete
+from machi_postal import autocomplete, lookup
+
 address = autocomplete("060-0000")
 if address is not None:
-    print(address.city, address.town)  # 札幌市中央区、町域は空文字
+    print(address.prefecture, address.city)  # 北海道 札幌市中央区
+
+print(lookup("060-8621")[0].business_name)  # 株式会社　日本経済新聞社　札幌支社
 ```
 
-```js
-const { autocomplete } = require('.')
-console.log(autocomplete('011-0951'))
-// { prefecture: '秋田県', city: '秋田市', town: '' }
+The fields are `prefecture`, `city`, `town`, `business_name`, and `street`. Missing values are `None`.
+
+### Java
+
+```java
+import jp.kurashina.machipostal.Postal;
+
+Postal.autocomplete("060-0000").ifPresent(address ->
+    System.out.println(address.prefecture() + " " + address.city())); // 北海道 札幌市中央区
+
+System.out.println(Postal.lookup("060-8621").get(0).businessName()); // 株式会社　日本経済新聞社　札幌支社
 ```
 
-- 全候補で一致する項目までを返します。例として `004-0000` は北海道まで、`498-0000` は補完なしです。
-- 「以下に掲載がない場合」などの説明文や丁目範囲は入力しません。特定階のあるビルでは町域に建物名と階数を含むことがあります。事業所名と番地は返しません。
-- 空文字で手入力を上書きしないようにしてください。候補選択や原文確認には `lookup()` を使用できます。
+`autocomplete` returns an `Optional`. `businessName()` and `street()` return `null` for ordinary addresses.
 
-## 事業所検索
+## Accepted input
 
-`lookup("060-8621")` のように事業所の個別郵便番号も検索できます。番号を共有する事業所があるため、結果は全件確認してください。
+| Input | Result |
+|---|---|
+| `1000001`, `100-0001` | Searched |
+| Full-width `１００－０００１`, `〒100-0001`, surrounding spaces | Searched as the same code |
+| Malformed text or an unknown code | No result |
+| `null`, `undefined`, `None` | No result, like an empty field |
+| Numbers and other non-strings | `TypeError` in Node.js and Python, because a number loses its leading zeros |
 
-| 言語 | 事業所名 | 番地・建物など |
-|---|---|---|
-| Java | `address.businessName()` | `address.street()` |
-| Python | `address.business_name` | `address.street` |
-| Node.js | `address.businessName` | `address.street` |
+"No result" is an empty list from `lookup`, and `null`, `None`, or an empty `Optional` from `autocomplete`.
 
-一般の住所では、どちらの項目も `null`（Python は `None`）です。事業所かどうかは、事業所名が `null` かどうかで判別できます。事業所の町域や番地が原文で空欄なら空文字を返します。
+## Data
 
-## データ更新
+The data comes from the [address](https://www.post.japanpost.jp/service/search/zipcode/download/utf-zip.html) and [business](https://www.post.japanpost.jp/service/search/zipcode/download/office/index-zip.html) postal code files of Japan Post, which claims no copyright in them. See [NOTICE](https://github.com/kurashina-design/machi-postal/blob/main/NOTICE) for the sources and the processing. A GitHub Actions workflow checks for new data every month. An installed package never updates itself; new data arrives with a new version.
 
-日本郵便の[全国版CSV](https://www.post.japanpost.jp/service/search/zipcode/download/utf-zip.html)と[事業所の個別郵便番号](https://www.post.japanpost.jp/service/search/zipcode/download/office/index-zip.html)を加工し、3言語の配布物に同梱します。
+The result is a starting point for input. It does not guarantee that an address exists or that mail can be delivered to it. machi-postal is not affiliated with or endorsed by Japan Post.
 
-GitHub Actions は毎月2日 06時17分（日本時間）に実行予定です。Actions の「Update postal data」から手動実行もできます。既定ブランチでは検証後に差分がある場合だけ TSV を自動コミットします。GitHub Actions による既定ブランチへの直接 push が許可されている必要があります。公開リポジトリでは長期の無活動によるスケジュール停止に注意してください。
+## Build from source
 
-更新対象はリポジトリ内のデータです。利用中の成果物への反映には再ビルドや再インストールが必要です。レジストリへの公開は行いません。
-
-ローカルでは全国版と事業所の両ZIPをダウンロードし、ルートから次を実行します。
+Run these in the repository root. Building the Java package needs JDK 9 or later and Maven.
 
 ```sh
-python3 update.py utf_ken_all.zip jigyosyo.zip
-sh tests/check.sh
+mvn clean package            # Java: target/machi-postal-*.jar
+npm pack                     # Node.js: a .tgz to install with npm
+python3 -m pip install .     # Python
+sh tests/check.sh            # test every postal code in all three languages
 ```
 
-## 関連ファイル
+To rebuild the data, download the two ZIP files from the pages above and run `python3 update.py utf_ken_all.zip jigyosyo.zip`. The rules for town names are in [postal_rules.py](https://github.com/kurashina-design/machi-postal/blob/main/postal_rules.py).
 
-- [町域の加工ルール](postal_rules.py)
-- [補完結果の代表例40件](tests/cases.tsv)
+Changes in each version are listed in [CHANGELOG.md](https://github.com/kurashina-design/machi-postal/blob/main/CHANGELOG.md).
 
-## ライセンス
+## License
 
-[MIT License](LICENSE)。ライセンスの考え方は [Kurashina Design オープンソース方針](https://github.com/kurashina-design/.github/blob/main/OPEN_SOURCE_POLICY.ja.md)を参照してください。
+[MIT License](https://github.com/kurashina-design/machi-postal/blob/main/LICENSE). See the [Kurashina Design open source policy](https://github.com/kurashina-design/.github/blob/main/OPEN_SOURCE_POLICY.md) for the reasoning shared by all projects.

@@ -6,10 +6,24 @@ build-backend = "setuptools.build_meta"
 name = "machi-postal"
 version = "0.1.0"
 description = "Offline Japanese postal code lookup and address autocomplete for Java, Node.js, and Python, built from the official Japan Post data / 日本郵便の公式データによる、郵便番号の住所検索と住所補完のオフラインライブラリ（Java・Node.js・Python）"
+readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Tomohiro Kaneda (Kurashina Design)", email = "oss@kurashina.jp" }]
+keywords = ["japan", "japanese", "postal code", "zip code", "address", "autocomplete"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Natural Language :: Japanese",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/kurashina-design/machi-postal"
+Changelog = "https://github.com/kurashina-design/machi-postal/blob/main/CHANGELOG.md"
+Issues = "https://github.com/kurashina-design/machi-postal/issues"
 
 [tool.setuptools]
 packages = ["machi_postal"]

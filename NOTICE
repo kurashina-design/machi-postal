@@ -1,0 +1,22 @@
+machi-postal — Kurashina Design
+
+日本郵便株式会社が公開している郵便番号データを Kurashina Design が加工して作成。
+The bundled postal code data was derived and processed by Kurashina Design
+from the following data published by Japan Post Co., Ltd.
+
+Addresses (住所の郵便番号, utf_ken_all.csv):
+https://www.post.japanpost.jp/service/search/zipcode/download/utf-zip.html
+Businesses (事業所の個別郵便番号, JIGYOSYO.CSV):
+https://www.post.japanpost.jp/service/search/zipcode/download/office/index-zip.html
+
+Japan Post states that it claims no copyright in these data sets and that they
+may be distributed freely:
+https://www.post.japanpost.jp/service/search/zipcode/download/utf-readme.html
+https://www.post.japanpost.jp/service/search/zipcode/download/office/readme.html
+
+Processing: only the columns the library returns are kept. Rows are sorted and
+split into files by the first three digits of the postal code. The text of each
+address is unchanged. Where the address for form filling differs from the first
+row of a postal code, the difference is added as an extra column.
+
+machi-postal is not affiliated with or endorsed by Japan Post.

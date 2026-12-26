@@ -3,7 +3,9 @@
   <groupId>jp.kurashina</groupId>
   <artifactId>machi-postal</artifactId>
   <version>0.1.0-SNAPSHOT</version>
+  <name>machi-postal</name>
   <description>Offline Japanese postal code lookup and address autocomplete for Java, Node.js, and Python, built from the official Japan Post data / 日本郵便の公式データによる、郵便番号の住所検索と住所補完のオフラインライブラリ（Java・Node.js・Python）</description>
+  <url>https://github.com/kurashina-design/machi-postal</url>
   <licenses>
     <license>
       <name>MIT</name>
@@ -18,6 +20,15 @@
       <organizationUrl>https://github.com/kurashina-design</organizationUrl>
     </developer>
   </developers>
+  <scm>
+    <connection>scm:git:https://github.com/kurashina-design/machi-postal.git</connection>
+    <developerConnection>scm:git:https://github.com/kurashina-design/machi-postal.git</developerConnection>
+    <url>https://github.com/kurashina-design/machi-postal</url>
+  </scm>
+  <issueManagement>
+    <system>GitHub</system>
+    <url>https://github.com/kurashina-design/machi-postal/issues</url>
+  </issueManagement>
   <properties>
     <maven.compiler.release>8</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -31,7 +42,7 @@
       <resource>
         <directory>.</directory>
         <targetPath>META-INF</targetPath>
-        <includes><include>LICENSE</include></includes>
+        <includes><include>LICENSE</include><include>NOTICE</include></includes>
       </resource>
     </resources>
     <plugins>

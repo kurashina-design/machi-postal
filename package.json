@@ -8,7 +8,12 @@
     "email": "oss@kurashina.jp"
   },
   "license": "MIT",
+  "keywords": ["japan", "japanese", "postal-code", "zipcode", "address", "autocomplete"],
+  "homepage": "https://github.com/kurashina-design/machi-postal#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/kurashina-design/machi-postal.git" },
+  "bugs": { "url": "https://github.com/kurashina-design/machi-postal/issues" },
+  "engines": { "node": ">=22" },
   "main": "index.js",
   "types": "index.d.ts",
-  "files": ["index.js", "index.d.ts", "machi_postal/data/*.tsv"]
+  "files": ["index.js", "index.d.ts", "NOTICE", "machi_postal/data/*.tsv"]
 }
