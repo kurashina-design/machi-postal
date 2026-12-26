@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # 24.04 is the newest image with Python 3.9.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
