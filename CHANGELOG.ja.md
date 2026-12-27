@@ -17,5 +17,5 @@ machi-postal の主な変更をここに記録します。Java・Node.js・Pytho
 ### 追加
 
 - `lookup`：郵便番号に収録された内容を、事業所の個別郵便番号も含めて全件返します。
-- `autocomplete`：全候補に共通する部分の住所を返します。フォームの補完に使います。
+- `autocomplete`：全候補に共通する部分の住所を返します。フォームの補完に使います。空欄があるときは、`emptyReason`（Python は `empty_reason`）で理由を示します。
 - Java 8 以上、Node.js 22 以上（TypeScript の型定義付き）、Python 3.9 以上のパッケージ。同じデータを同梱し、ほかのライブラリには依存しません。

@@ -10,12 +10,23 @@ export interface Address {
   readonly street: string | null
 }
 
+/**
+ * Why the first empty field of an {@link AutocompleteAddress} is empty.
+ *
+ * - `multiple_prefectures`, `multiple_cities`, `multiple_towns`: the entries differ
+ *   there. {@link lookup} returns the candidates.
+ * - `no_town`: the Japan Post data names no town for this postal code.
+ */
+export type EmptyReason = 'multiple_prefectures' | 'multiple_cities' | 'multiple_towns' | 'no_town'
+
 /** The part of an address shared by every entry of a postal code. Undetermined fields are empty. */
 export interface AutocompleteAddress {
   readonly prefecture: string
   readonly city: string
   /** Town name. For some high-rise buildings it includes the building name and floor. */
   readonly town: string
+  /** Why a field is empty, or null if every field is filled. */
+  readonly emptyReason: EmptyReason | null
 }
 
 /**
@@ -29,7 +40,7 @@ export interface AutocompleteAddress {
 export function lookup(code: string | null | undefined): Address[]
 
 /**
- * Returns the address to fill into a form, or null if not even the prefecture can be determined.
+ * Returns the address to fill into a form, or null if the code is empty, malformed, or unknown.
  * Accepts the same input as {@link lookup}.
  *
  * @throws {TypeError} if code is neither a string, null, nor undefined

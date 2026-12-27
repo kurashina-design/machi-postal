@@ -37,10 +37,20 @@ assert len(lookup("0040000")) == 2
 assert lookup("0000000") == lookup("100--0001") == []
 
 with open(sys.argv[1], "w", encoding="utf8") as output:
-    def check(code, values):
-        expected = AutocompleteAddress(*(values + [""] * (3 - len(values)))) if values else None
+    # Without a result the reason is empty. "-" means that every field is filled.
+    def check(code, fields, reason):
+        expected = None
+        if reason:
+            expected = AutocompleteAddress(*fields, *[""] * (3 - len(fields)), None if reason == "-" else reason)
         assert autocomplete(code) == expected, code
-        print(code, *(expected or ("", "", "")), sep="\t", file=output)
+        print(code, *(expected or ("", "", ""))[:3], reason, sep="\t", file=output)
+
+    # listed: one entry names several towns, such as 井道、奥井道、内井道.
+    def reason(values, listed):
+        for column, name in zip(zip(*values), ("prefectures", "cities", "towns")):
+            if len(set(column)) > 1:
+                return "multiple_" + name
+        return "-" if values[0][2] else "multiple_towns" if listed else "no_town"
 
     for path in sorted(Path("machi_postal/data").glob("*.tsv")):
         lines = [tuple(line.split("\t")) for line in path.read_text(encoding="utf8").splitlines()]
@@ -49,13 +59,15 @@ with open(sys.argv[1], "w", encoding="utf8") as output:
         for code, group in groupby(raw, lambda row: row[0]):
             rows = list(group)
             assert lookup(code) == [row[1:] if len(row) == 6 else row[1:] + (None, None) for row in rows], code
+            listed = any(re.search("、", r[3].split("（")[0]) and not town for r, town in
+                         ((r, normalize_town(*r[:4], len(r) == 6)[1]) for r in rows))
             values = [(r[1], r[2], normalize_town(*r[:4], len(r) == 6)[1]) for r in reversed(rows)]
-            check(code, common(values))
+            check(code, common(values), reason(values, listed))
 
     for line in Path("tests/cases.tsv").read_text(encoding="utf8").splitlines()[1:]:
-        code, count, *fields = line.split("\t")
+        code, count, *fields, reason = line.split("\t")
         assert len(lookup(code)) == int(count), code
-        check(code, [f for f in fields if f != "-"])
+        check(code, [f for f in fields if f != "-"], "" if count == "0" else reason)
 PY
 node - "$expected" <<'JS'
 const { lookup, autocomplete } = require('.')
@@ -83,8 +95,8 @@ for (const file of fs.readdirSync('machi_postal/data').filter(f => f.endsWith('.
 }
 for (const line of fs.readFileSync(process.argv[2], 'utf8').split(/\r?\n/)) {
   if (!line) continue
-  const [code, prefecture, city, town] = line.split('\t')
-  assert.deepEqual(autocomplete(code), prefecture ? { prefecture, city, town } : null, code)
+  const [code, prefecture, city, town, reason] = line.split('\t')
+  assert.deepEqual(autocomplete(code), reason ? { prefecture, city, town, emptyReason: reason === '-' ? null : reason } : null, code)
 }
 for (const line of fs.readFileSync('tests/inputs.tsv', 'utf8').split('\n').slice(1)) {
   if (!line) continue

@@ -12,11 +12,16 @@ Address.__doc__ = """One entry of the Japan Post data, as published.
 town is the original text, which can be a notice such as 以下に掲載がない場合.
 business_name and street are None for an ordinary address.
 """
-AutocompleteAddress = namedtuple("AutocompleteAddress", "prefecture city town")
+AutocompleteAddress = namedtuple("AutocompleteAddress", "prefecture city town empty_reason")
 AutocompleteAddress.__doc__ = """The part of an address shared by every entry of a postal code.
 
 Undetermined fields are empty. For some high-rise buildings, town includes
 the building name and floor.
+
+empty_reason is None if every field is filled. Otherwise it says why the first
+empty field is empty: "multiple_prefectures", "multiple_cities", or
+"multiple_towns" if the entries differ there (lookup() returns the candidates),
+or "no_town" if the Japan Post data names no town for the postal code.
 """
 
 # Keep the accepted characters in sync with the other languages.
@@ -91,8 +96,8 @@ def lookup(code):
 def autocomplete(code):
     """Return the address to fill into a form.
 
-    None means that not even the prefecture can be determined. Accepts the
-    same input as lookup().
+    None means that the code is empty, malformed, or unknown. Accepts the same
+    input as lookup().
     """
     rows, key, pos = _find(code)
     if pos == len(rows) or not rows[pos].startswith(key):
@@ -102,8 +107,10 @@ def autocomplete(code):
     if len(fields) in (4, 6):
         tag = fields[-1]
         if tag == "0":
-            return None
+            return AutocompleteAddress("", "", "", "multiple_prefectures")
         if tag == "1":
-            city = ""
+            return AutocompleteAddress(prefecture, "", "", "multiple_cities")
+        if tag == "4":
+            return AutocompleteAddress(prefecture, city, "", "multiple_towns")
         town = tag[1:]
-    return AutocompleteAddress(prefecture, city, town)
+    return AutocompleteAddress(prefecture, city, town, None if town else "no_town")

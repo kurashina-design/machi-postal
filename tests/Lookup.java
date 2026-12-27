@@ -37,6 +37,8 @@ class Lookup {
         assert !again.equals(office) && !office.equals(again) && !again.equals(null);
         Postal.AutocompleteAddress first = Postal.autocomplete("1000001").get();
         Postal.AutocompleteAddress second = Postal.autocomplete("1000001").get();
+        assert first.toString().equals(
+                "AutocompleteAddress[prefecture=東京都, city=千代田区, town=千代田, emptyReason=null]");
         assert first != second && first.equals(second) && first.hashCode() == second.hashCode();
         assert !first.equals(Postal.autocomplete("0608621").get()) && !first.equals(again) && !again.equals(first);
         for (String code : new String[]{"1000001", "0000000", ""}) {
@@ -77,10 +79,12 @@ class Lookup {
         for (String line : Files.readAllLines(Paths.get(args[0]), StandardCharsets.UTF_8)) {
             String[] row = line.split("\t", -1);
             Optional<Postal.AutocompleteAddress> result = Postal.autocomplete(row[0]);
-            assert result.isPresent() == !row[1].isEmpty() : row[0];
+            assert result.isPresent() == !row[4].isEmpty() : row[0];
             result.ifPresent(a -> {
                 assert Arrays.asList(a.prefecture(), a.city(), a.town())
                         .equals(Arrays.asList(row).subList(1, 4)) : row[0];
+                String reason = a.emptyReason() == null ? "-" : a.emptyReason().name().toLowerCase(Locale.ROOT);
+                assert reason.equals(row[4]) : row[0];
             });
         }
     }

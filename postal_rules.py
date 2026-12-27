@@ -64,6 +64,10 @@ def normalize_town(code, pref, city, town, office):
     return "括弧内その他の語", name
 
 
+# One entry can list several town names, such as 井道、奥井道、内井道.
+SEVERAL_TOWNS = ("甲乙の選択", "異なる地名の列挙")
+
+
 def common(rows):
     result = []
     for col in zip(*rows):
@@ -78,16 +82,22 @@ def encode_rows(rows):
     for code, group in groupby(sorted(rows), key=itemgetter(0)):
         candidates = list(group)
         values = []
+        listed = False
         for row in candidates:
             kind, town = normalize_town(*row[:4], len(row) == 6)
             if kind == "要確認":
                 raise ValueError(f"Unknown town format: {code} {row[3]}")
+            listed |= kind in SEVERAL_TOWNS
             values.append((row[1], row[2], town))
         fields = common(values)
         first = candidates[0]
-        # 0 = no address, 1 = prefecture, 2 = through city, 3 = replacement town.
-        if fields + [""] * (3 - len(fields)) != list(first[1:4]):
-            tag = str(len(fields)) + (fields[2] if len(fields) == 3 else "")
+        # 0 = several prefectures, 1 = several cities, 2 = no town in the data,
+        # 3 = replacement town, 4 = several towns.
+        tag = str(len(fields)) + (fields[2] if len(fields) == 3 else "")
+        if len(fields) == 2 and (listed or len({town for _, _, town in values}) > 1):
+            tag = "4"
+        # Without a tag, the first row is the result, and an empty town means 2.
+        if tag == "4" or fields + [""] * (3 - len(fields)) != list(first[1:4]):
             first += (tag,)
         yield first
         yield from candidates[1:]

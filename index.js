@@ -74,6 +74,10 @@ function lowerBound(data, key) {
   return low
 }
 
+function completed(prefecture, city, town, emptyReason) {
+  return Object.freeze({ prefecture, city, town, emptyReason })
+}
+
 function search(code, complete) {
   const key = normalize(code)
   if (key === null) return complete ? null : []
@@ -94,10 +98,12 @@ function search(code, complete) {
       // Only the first row can have a precomputed override.
       if (fields.length === 4 || fields.length === 6) {
         const tag = fields[fields.length - 1]
-        if (tag === '0') return null
-        return Object.freeze({ prefecture, city: tag === '1' ? '' : city, town: tag.slice(1) })
+        if (tag === '0') return completed('', '', '', 'multiple_prefectures')
+        if (tag === '1') return completed(prefecture, '', '', 'multiple_cities')
+        if (tag === '4') return completed(prefecture, city, '', 'multiple_towns')
+        return completed(prefecture, city, tag.slice(1), tag === '2' ? 'no_town' : null)
       }
-      return Object.freeze({ prefecture, city, town })
+      return completed(prefecture, city, town, town ? null : 'no_town')
     }
     const business = fields.length >= 5
     results.push(Object.freeze({

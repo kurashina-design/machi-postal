@@ -16,22 +16,36 @@ public final class Postal {
 
     private Postal() {}
 
+    /** Why the first empty field of an {@link AutocompleteAddress} is empty. */
+    public enum EmptyReason {
+        /** The entries are in different prefectures. {@link #lookup} returns the candidates. */
+        MULTIPLE_PREFECTURES,
+        /** The entries are in different cities, wards, towns, or villages. {@link #lookup} returns the candidates. */
+        MULTIPLE_CITIES,
+        /** The entries have different town names. {@link #lookup} returns the candidates. */
+        MULTIPLE_TOWNS,
+        /** The Japan Post data names no town for the postal code. */
+        NO_TOWN
+    }
+
     /** The part of an address shared by every entry of a postal code. Undetermined fields are empty. */
     public static final class AutocompleteAddress {
         private final String prefecture;
         private final String city;
         private final String town;
+        private final EmptyReason emptyReason;
 
-        AutocompleteAddress(String prefecture, String city, String town) {
+        AutocompleteAddress(String prefecture, String city, String town, EmptyReason emptyReason) {
             this.prefecture = prefecture;
             this.city = city;
             this.town = town;
+            this.emptyReason = emptyReason;
         }
 
         /**
-         * Returns the prefecture.
+         * Returns the prefecture, or an empty string.
          *
-         * @return the prefecture
+         * @return the prefecture, or an empty string
          */
         public String prefecture() {
             return prefecture;
@@ -55,21 +69,32 @@ public final class Postal {
             return town;
         }
 
+        /**
+         * Returns why a field is empty, or null if every field is filled.
+         *
+         * @return why a field is empty, or null if every field is filled
+         */
+        public EmptyReason emptyReason() {
+            return emptyReason;
+        }
+
         @Override
         public boolean equals(Object other) {
             if (!(other instanceof AutocompleteAddress)) return false;
             AutocompleteAddress that = (AutocompleteAddress) other;
-            return prefecture.equals(that.prefecture) && city.equals(that.city) && town.equals(that.town);
+            return prefecture.equals(that.prefecture) && city.equals(that.city) && town.equals(that.town)
+                    && emptyReason == that.emptyReason;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(prefecture, city, town);
+            return Objects.hash(prefecture, city, town, emptyReason);
         }
 
         @Override
         public String toString() {
-            return "AutocompleteAddress[prefecture=" + prefecture + ", city=" + city + ", town=" + town + "]";
+            return "AutocompleteAddress[prefecture=" + prefecture + ", city=" + city + ", town=" + town
+                    + ", emptyReason=" + emptyReason + "]";
         }
     }
 
@@ -271,11 +296,16 @@ public final class Postal {
         return new String(data, pos + 8, limit - pos - 8, StandardCharsets.UTF_8).split("\t", -1);
     }
 
+    private static Optional<AutocompleteAddress> completed(
+            String prefecture, String city, String town, EmptyReason emptyReason) {
+        return Optional.of(new AutocompleteAddress(prefecture, city, town, emptyReason));
+    }
+
     /**
      * Returns the address to fill into a form. Accepts the same input as {@link #lookup}.
      *
      * @param code postal code
-     * @return the shared part, or empty if not even the prefecture can be determined
+     * @return the shared part, or empty if the code is null, malformed, or unknown
      */
     public static Optional<AutocompleteAddress> autocomplete(String code) {
         String key = normalize(code);
@@ -286,11 +316,12 @@ public final class Postal {
         String[] row = fields(data, pos, lineEnd(data, pos));
         if (row.length == 4 || row.length == 6) {
             String tag = row[row.length - 1];
-            if (tag.equals("0")) return Optional.empty();
-            if (tag.equals("1")) row[1] = "";
+            if (tag.equals("0")) return completed("", "", "", EmptyReason.MULTIPLE_PREFECTURES);
+            if (tag.equals("1")) return completed(row[0], "", "", EmptyReason.MULTIPLE_CITIES);
+            if (tag.equals("4")) return completed(row[0], row[1], "", EmptyReason.MULTIPLE_TOWNS);
             row[2] = tag.substring(1);
         }
-        return Optional.of(new AutocompleteAddress(row[0], row[1], row[2]));
+        return completed(row[0], row[1], row[2], row[2].isEmpty() ? EmptyReason.NO_TOWN : null);
     }
 
     /**

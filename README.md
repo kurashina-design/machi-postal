@@ -18,19 +18,38 @@ Offline Japanese postal code lookup and address autocomplete for Java 8+, Node.j
 ### Fill in an address form
 
 ```js
-const { autocomplete } = require("@kurashina-design/machi-postal");
+const { autocomplete, lookup } = require("@kurashina-design/machi-postal");
 
 // One town
 autocomplete("100-0001");
-// { prefecture: "東京都", city: "千代田区", town: "千代田" }
+// { prefecture: "東京都", city: "千代田区", town: "千代田", emptyReason: null }
 
 // Several towns share this code, so the town is left empty
 autocomplete("011-0951");
-// { prefecture: "秋田県", city: "秋田市", town: "" }
+// { prefecture: "秋田県", city: "秋田市", town: "", emptyReason: "multiple_towns" }
 
-// Even the prefectures differ, or the code is unknown or malformed
-autocomplete("498-0000");
+// Unknown or malformed
+autocomplete("000-0000");
 // null
+```
+
+`emptyReason` says why the first empty field is empty, so the form can show the right hint.
+
+| `emptyReason` | Meaning | Example |
+|---|---|---|
+| `null` | Every field is filled | `100-0001` |
+| `"no_town"` | The Japan Post data names no town. Ask the user to type it | `060-0000` |
+| `"multiple_towns"` | There are several towns | `011-0951` |
+| `"multiple_cities"` | There are several cities. `town` is empty too | `004-0000` |
+| `"multiple_prefectures"` | There are several prefectures. Every field is empty | `498-0000` |
+
+`lookup` returns the candidates to choose from:
+
+```js
+if (autocomplete("004-0000").emptyReason === "multiple_cities") {
+  [...new Set(lookup("004-0000").map(address => address.city))];
+  // [ "札幌市厚別区", "札幌市清田区" ]
+}
 ```
 
 Undetermined fields are empty strings. Do not overwrite text the user has already typed with them. For some high-rise buildings, `town` includes the building name and floor, such as 中央アエル１階.
@@ -72,7 +91,7 @@ if address is not None:
 print(lookup("060-8621")[0].business_name)  # 株式会社　日本経済新聞社　札幌支社
 ```
 
-The fields are `prefecture`, `city`, `town`, `business_name`, and `street`. Missing values are `None`.
+`lookup` returns `prefecture`, `city`, `town`, `business_name`, and `street`. `autocomplete` returns `prefecture`, `city`, `town`, and `empty_reason`, with the same strings as in Node.js. Missing values are `None`.
 
 ### Java
 
@@ -85,7 +104,7 @@ Postal.autocomplete("060-0000").ifPresent(address ->
 System.out.println(Postal.lookup("060-8621").get(0).businessName()); // 株式会社　日本経済新聞社　札幌支社
 ```
 
-`autocomplete` returns an `Optional`. `businessName()` and `street()` return `null` for ordinary addresses.
+`autocomplete` returns an `Optional`. `businessName()` and `street()` return `null` for ordinary addresses. `emptyReason()` returns a `Postal.EmptyReason`, such as `MULTIPLE_CITIES`, or `null`.
 
 ## Accepted input
 

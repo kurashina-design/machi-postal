@@ -23,6 +23,7 @@ breaking changes.
 - `lookup` returns every entry for a postal code, including the postal codes
   assigned to individual businesses.
 - `autocomplete` returns the part of the address that every entry shares, for
-  filling in forms.
+  filling in forms, and `emptyReason` (`empty_reason` in Python) says why a
+  field is empty.
 - Packages for Java 8+, Node.js 22+ (with TypeScript definitions), and
   Python 3.9+, with the same bundled data and no runtime dependencies.

@@ -18,19 +18,38 @@
 ### 住所フォームを補完する
 
 ```js
-const { autocomplete } = require("@kurashina-design/machi-postal");
+const { autocomplete, lookup } = require("@kurashina-design/machi-postal");
 
 // 町域まで決まる
 autocomplete("100-0001");
-// { prefecture: "東京都", city: "千代田区", town: "千代田" }
+// { prefecture: "東京都", city: "千代田区", town: "千代田", emptyReason: null }
 
 // 複数の町域があるので、町域は空文字
 autocomplete("011-0951");
-// { prefecture: "秋田県", city: "秋田市", town: "" }
+// { prefecture: "秋田県", city: "秋田市", town: "", emptyReason: "multiple_towns" }
 
-// 都道府県も決まらない。未登録の番号や不正な形式も同じ
-autocomplete("498-0000");
+// 未登録の番号、不正な形式
+autocomplete("000-0000");
 // null
+```
+
+`emptyReason` は、最初の空欄がなぜ空なのかを示します。フォームの案内を出し分けるのに使えます。
+
+| `emptyReason` | 意味 | 例 |
+|---|---|---|
+| `null` | すべての項目が決まった | `100-0001` |
+| `"no_town"` | 公式データに町域名がない。利用者に入力してもらう | `060-0000` |
+| `"multiple_towns"` | 町域が複数ある | `011-0951` |
+| `"multiple_cities"` | 市区町村が複数ある。`town` も空 | `004-0000` |
+| `"multiple_prefectures"` | 都道府県が複数ある。すべての項目が空 | `498-0000` |
+
+選択肢にする候補は `lookup` で取得します。
+
+```js
+if (autocomplete("004-0000").emptyReason === "multiple_cities") {
+  [...new Set(lookup("004-0000").map(address => address.city))];
+  // [ "札幌市厚別区", "札幌市清田区" ]
+}
 ```
 
 決まらない項目は空文字です。利用者が入力済みの内容を、空文字で上書きしないようにしてください。特定階のあるビルでは、`town` に「中央アエル１階」のように建物名と階が入ることがあります。
@@ -80,6 +99,8 @@ if address is not None:
 print(lookup("060-8621")[0].business_name)  # 株式会社　日本経済新聞社　札幌支社
 ```
 
+空欄の理由は `address.empty_reason` で、値は Node.js と同じ文字列か `None` です。
+
 ### Java
 
 ```java
@@ -91,7 +112,7 @@ Postal.autocomplete("060-0000").ifPresent(address ->
 System.out.println(Postal.lookup("060-8621").get(0).businessName()); // 株式会社　日本経済新聞社　札幌支社
 ```
 
-`autocomplete` は `Optional` を返します。
+`autocomplete` は `Optional` を返します。空欄の理由は `emptyReason()` で、`Postal.EmptyReason` の `MULTIPLE_CITIES` などか `null` です。
 
 ## 受け付ける入力
 

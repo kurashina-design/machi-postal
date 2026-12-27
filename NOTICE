@@ -17,6 +17,7 @@ https://www.post.japanpost.jp/service/search/zipcode/download/office/readme.html
 Processing: only the columns the library returns are kept. Rows are sorted and
 split into files by the first three digits of the postal code. The text of each
 address is unchanged. Where the address for form filling differs from the first
-row of a postal code, the difference is added as an extra column.
+row of a postal code, or a postal code covers several towns, a mark is added as
+an extra column.
 
 machi-postal is not affiliated with or endorsed by Japan Post.
