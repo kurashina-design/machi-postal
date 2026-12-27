@@ -18,6 +18,8 @@ breaking changes.
 
 ## [Unreleased]
 
+## [1.20261130.0] - 2026-12-27
+
 ### Added
 
 - `lookup` returns every entry for a postal code, including the postal codes

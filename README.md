@@ -4,14 +4,30 @@
 
 Offline Japanese postal code lookup and address autocomplete for Java 8+, Node.js 22+ (with TypeScript definitions), and Python 3.9+, by Kurashina Design. Each package bundles the same data, built from the official Japan Post files, and has no runtime dependencies. No request leaves your application.
 
-> machi-postal is in development and is not on any package registry yet. See [Build from source](#build-from-source).
-
 ## Features
 
 - **Fills in only what is certain.** One postal code can cover several towns, cities, or even prefectures. `autocomplete` returns the part that every entry shares, so users never have to correct a wrong guess.
 - **Cleans up the official text for forms.** Notices such as 以下に掲載がない場合 and ranges such as （１〜４丁目） never end up in an input field.
 - **Keeps the original too.** `lookup` returns every entry as published, including the postal codes assigned to individual businesses.
 - **Accepts what people type.** `１００－０００１` and `〒100-0001` work as well as `100-0001`.
+
+## Installation
+
+```sh
+npm install @kurashina-design/machi-postal     # Node.js
+python3 -m pip install machi-postal            # Python
+```
+
+```xml
+<!-- Maven -->
+<dependency>
+  <groupId>jp.kurashina</groupId>
+  <artifactId>machi-postal</artifactId>
+  <version>1.20261130.0</version>
+</dependency>
+```
+
+For Java, use the latest version on [Maven Central](https://central.sonatype.com/artifact/jp.kurashina/machi-postal), which has the latest data.
 
 ## Usage
 

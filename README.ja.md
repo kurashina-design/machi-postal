@@ -4,14 +4,30 @@
 
 日本の郵便番号から住所を調べ、入力フォームの住所を補完するライブラリです。Java 8 以上、Node.js 22 以上（TypeScript の型定義付き）、Python 3.9 以上に対応し、オフラインで動きます。Kurashina Design が開発しています。どのパッケージにも、日本郵便の公式データから作った同じデータが入っています。ほかのライブラリには依存せず、外部への通信もしません。
 
-> 開発中のため、パッケージレジストリにはまだ公開していません。[ソースからビルドする](#ソースからビルドする)を参照してください。
-
 ## 特長
 
 - **確実なところまでを補完します。** 1つの郵便番号が、複数の町域や市区町村、ときには複数の都道府県にまたがることがあります。`autocomplete` は全候補に共通する部分だけを返すので、利用者が誤った補完を直す手間がありません。
 - **公式データの文言を、フォーム向けに整えます。** 「以下に掲載がない場合」のような説明文や、「（１〜４丁目）」のような範囲は、入力欄に入りません。
 - **原文も確認できます。** `lookup` は、事業所の個別郵便番号も含めて、収録された内容を原文のまま全件返します。
 - **普段の書き方のまま受け付けます。** `100-0001` だけでなく、`１００－０００１` や `〒100-0001` でも検索できます。
+
+## 導入
+
+```sh
+npm install @kurashina-design/machi-postal     # Node.js
+python3 -m pip install machi-postal            # Python
+```
+
+```xml
+<!-- Maven -->
+<dependency>
+  <groupId>jp.kurashina</groupId>
+  <artifactId>machi-postal</artifactId>
+  <version>1.20261130.0</version>
+</dependency>
+```
+
+Java では、[Maven Central](https://central.sonatype.com/artifact/jp.kurashina/machi-postal) にある最新の版を指定してください。最新のデータが入っています。
 
 ## 使い方
 
