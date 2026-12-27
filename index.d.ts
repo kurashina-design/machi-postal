@@ -13,8 +13,10 @@ export interface Address {
 /**
  * Why the first empty field of an {@link AutocompleteAddress} is empty.
  *
- * - `multiple_prefectures`, `multiple_cities`, `multiple_towns`: the entries differ
- *   there. {@link lookup} returns the candidates.
+ * - `multiple_prefectures`, `multiple_cities`: the entries differ there.
+ *   {@link lookup} returns the candidates.
+ * - `multiple_towns`: there are several town names. {@link lookup} returns the
+ *   original text; one entry can name several towns.
  * - `no_town`: the Japan Post data names no town for this postal code.
  */
 export type EmptyReason = 'multiple_prefectures' | 'multiple_cities' | 'multiple_towns' | 'no_town'

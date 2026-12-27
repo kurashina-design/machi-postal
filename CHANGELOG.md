@@ -10,8 +10,8 @@ and a version such as `1.20261130.0` has three parts:
 
 - **`1`** — the generation of the API. Only changes that break it raise this number.
 - **`20261130`** — the date (Japan time) on which Japan Post published the bundled data.
-- **`0`** — the number of releases since then with the same data, for fixes and
-  compatible additions.
+- **`0`** — the number of further releases with the same date, for fixes,
+  compatible additions, or data that Japan Post replaced on the same day.
 
 A range such as `^1.20261130.0` in npm therefore receives new data but no
 breaking changes.

@@ -19,9 +19,10 @@ Undetermined fields are empty. For some high-rise buildings, town includes
 the building name and floor.
 
 empty_reason is None if every field is filled. Otherwise it says why the first
-empty field is empty: "multiple_prefectures", "multiple_cities", or
-"multiple_towns" if the entries differ there (lookup() returns the candidates),
-or "no_town" if the Japan Post data names no town for the postal code.
+empty field is empty: "multiple_prefectures" or "multiple_cities" if the entries
+differ there (lookup() returns the candidates), "multiple_towns" if there are
+several town names (lookup() returns the original text; one entry can name
+several towns), or "no_town" if the Japan Post data names no town for the code.
 """
 
 # Keep the accepted characters in sync with the other languages.

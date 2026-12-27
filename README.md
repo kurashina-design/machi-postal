@@ -43,14 +43,18 @@ autocomplete("000-0000");
 | `"multiple_cities"` | There are several cities. `town` is empty too | `004-0000` |
 | `"multiple_prefectures"` | There are several prefectures. Every field is empty | `498-0000` |
 
-`lookup` returns the candidates to choose from:
+`null` does not mean that the address is complete. The 丁目 and the rest still follow: `170-0014` gives 池袋, although the original text is 池袋（１丁目）.
+
+For several cities or prefectures, take the candidates from `lookup`:
 
 ```js
-if (autocomplete("004-0000").emptyReason === "multiple_cities") {
+if (autocomplete("004-0000")?.emptyReason === "multiple_cities") {
   [...new Set(lookup("004-0000").map(address => address.city))];
   // [ "札幌市厚別区", "札幌市清田区" ]
 }
 ```
+
+For several towns, `lookup` returns the original text, which is not always a list of names to choose from. It can contain ranges, and one entry can name several towns, such as 井道、奥井道、内井道 for `441-1324`. Show it as a hint and let the user type the town.
 
 Undetermined fields are empty strings. Do not overwrite text the user has already typed with them. For some high-rise buildings, `town` includes the building name and floor, such as 中央アエル１階.
 
@@ -91,7 +95,7 @@ if address is not None:
 print(lookup("060-8621")[0].business_name)  # 株式会社　日本経済新聞社　札幌支社
 ```
 
-`lookup` returns `prefecture`, `city`, `town`, `business_name`, and `street`. `autocomplete` returns `prefecture`, `city`, `town`, and `empty_reason`, with the same strings as in Node.js. Missing values are `None`.
+`lookup` returns `prefecture`, `city`, `town`, `business_name`, and `street`. `autocomplete` returns `prefecture`, `city`, `town`, and `empty_reason`, with the same strings as in Node.js. `business_name` and `street` are `None` for ordinary addresses, and `empty_reason` is `None` when every field is filled. Undetermined fields are empty strings.
 
 ### Java
 

@@ -1,13 +1,10 @@
 package jp.kurashina.machipostal;
 
 import java.io.*;
-import java.net.JarURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
 
 /** Offline lookup of Japanese postal codes. All methods are thread-safe. */
 public final class Postal {
@@ -22,7 +19,7 @@ public final class Postal {
         MULTIPLE_PREFECTURES,
         /** The entries are in different cities, wards, towns, or villages. {@link #lookup} returns the candidates. */
         MULTIPLE_CITIES,
-        /** The entries have different town names. {@link #lookup} returns the candidates. */
+        /** There are several town names. {@link #lookup} returns the original text; one entry can name several towns. */
         MULTIPLE_TOWNS,
         /** The Japan Post data names no town for the postal code. */
         NO_TOWN
@@ -186,34 +183,16 @@ public final class Postal {
         }
     };
 
-    // Accessed under the CACHE lock. Only reuse a JDK-managed local JAR.
-    private static JarFile dataJar;
-
     private static byte[] load(String prefix) {
-        String entryName = "machi_postal/data/".concat(prefix).concat(".tsv");
+        URL resource = Postal.class.getResource("/machi_postal/data/".concat(prefix).concat(".tsv"));
+        if (resource == null) return new byte[0];
         try {
-            if (dataJar == null) {
-                URL resource = Postal.class.getResource("/".concat(entryName));
-                if (resource == null) return new byte[0];
-                URLConnection connection = resource.openConnection();
-                JarURLConnection jar = connection instanceof JarURLConnection
-                        ? (JarURLConnection) connection : null;
-                if (jar != null && jar.getUseCaches()
-                        && "file".equals(jar.getJarFileURL().getProtocol())
-                        && entryName.equals(jar.getEntryName())) {
-                    dataJar = jar.getJarFile();
-                } else {
-                    try (InputStream stream = connection.getInputStream()) {
-                        return readAll(stream);
-                    }
-                }
-            }
-            JarEntry entry = dataJar.getJarEntry(entryName);
-            if (entry == null) return new byte[0];
-            try (DataInputStream stream = new DataInputStream(dataJar.getInputStream(entry))) {
-                byte[] data = new byte[Math.toIntExact(entry.getSize())];
-                stream.readFully(data);
-                return data;
+            URLConnection connection = resource.openConnection();
+            // The JDK shares cached JAR files, and another class loader can close
+            // them at any time. getResourceAsStream has the same problem.
+            connection.setUseCaches(false);
+            try (InputStream stream = connection.getInputStream()) {
+                return readAll(stream);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

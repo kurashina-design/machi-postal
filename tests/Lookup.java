@@ -1,5 +1,8 @@
 import jp.kurashina.machipostal.Postal;
 
+import java.io.InputStream;
+import java.lang.reflect.Method;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -17,6 +20,21 @@ class Lookup {
         return Arrays.asList(a.prefecture(), a.city(), a.town(), a.businessName(), a.street());
     }
 
+    // Closing one class loader must not break another that uses the same JAR.
+    static void testClosedLoader() throws Exception {
+        URL[] jar = {Postal.class.getProtectionDomain().getCodeSource().getLocation()};
+        assert jar[0].getPath().endsWith(".jar") : jar[0];
+        try (URLClassLoader loader = new URLClassLoader(jar, null)) {
+            Method lookup = loader.loadClass(Postal.class.getName()).getMethod("lookup", String.class);
+            assert lookup.invoke(null, "1000001").toString().equals(Postal.lookup("1000001").toString());
+            try (URLClassLoader other = new URLClassLoader(jar, null);
+                 InputStream stream = other.getResourceAsStream("machi_postal/data/100.tsv")) {
+                assert stream.read() >= 0;
+            }
+            assert lookup.invoke(null, "0600000").toString().equals(Postal.lookup("0600000").toString());
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         List<Postal.Address> chiyoda = Postal.lookup("100-0001");
         assert chiyoda.size() == 1;
@@ -30,6 +48,8 @@ class Lookup {
         assert Postal.lookup("0040000").size() == 2;
         assert Postal.lookup("0000000").isEmpty();
         assert Postal.lookup(null).isEmpty() && !Postal.autocomplete(null).isPresent();
+
+        testClosedLoader();
 
         // Value equality: separate calls create separate objects.
         Postal.Address again = Postal.lookup("1000001").get(0);
