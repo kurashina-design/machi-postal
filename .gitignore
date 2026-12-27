@@ -4,3 +4,10 @@ build/
 __pycache__/
 *.tgz
 .DS_Store
+
+# Website (site/): dependencies and generated files
+/site/node_modules/
+/site/.nuxt/
+/site/.output/
+/site/.data/
+/site/dist

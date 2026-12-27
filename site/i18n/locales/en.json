@@ -1,0 +1,147 @@
+{
+  "nav": {
+    "searchPlaceholder": "Search docs and examples",
+    "docs": "Docs",
+    "examples": "Examples",
+    "github": "GitHub repository",
+    "language": "日本語",
+    "languageLabel": "Switch to Japanese"
+  },
+  "hero": {
+    "badge": "By Kurashina Design · MIT License",
+    "title": "Fill in Japanese addresses, without guessing",
+    "description": "Look up Japanese postal codes and fill in address forms, offline. Node.js, Python, and Java bundle the same data, built from the official Japan Post files.",
+    "examples": "See the examples",
+    "start": "Get started",
+    "demoTitle": "Try a postal code",
+    "samples": "Sample postal codes",
+    "enter": "Enter a postal code.",
+    "notFound": "Not a postal code in the data."
+  },
+  "reasons": {
+    "filled": "Every field is filled. The street number still follows.",
+    "no_town": "The Japan Post data names no town for this code, so town stays empty.",
+    "multiple_towns": "This code covers several towns, so town stays empty.",
+    "multiple_cities": "This code covers several cities, so city and town stay empty.",
+    "multiple_prefectures": "This code covers several prefectures, so every field stays empty."
+  },
+  "stats": {
+    "codes": "Postal codes",
+    "businesses": "Business entries",
+    "languages": "Languages, same data",
+    "asOf": "Data published"
+  },
+  "features": {
+    "title": "Why machi-postal",
+    "certain": {
+      "title": "Fills in only what is certain",
+      "description": "One postal code can cover several towns, cities, or even prefectures. autocomplete returns the part that every entry shares."
+    },
+    "reasons": {
+      "title": "Says why a field is empty",
+      "description": "emptyReason tells several towns from no town at all, so the form can show the right hint."
+    },
+    "clean": {
+      "title": "Text that fits a form",
+      "description": "Notices such as 以下に掲載がない場合 and ranges such as （１〜４丁目） never end up in an input field."
+    },
+    "original": {
+      "title": "The original text too",
+      "description": "lookup returns every entry as published, including the postal codes assigned to individual businesses."
+    },
+    "input": {
+      "title": "Accepts what people type",
+      "description": "１００－０００１ and 〒100-0001 work as well as 100-0001."
+    },
+    "offline": {
+      "title": "Offline, with no dependencies",
+      "description": "The data is in the package. The library makes no requests and needs no other packages."
+    }
+  },
+  "home": {
+    "examples": {
+      "title": "Examples for forms and data",
+      "description": "Every example runs on this site, and each one comes in Node.js, Python, and Java with the same output.",
+      "link": "All examples"
+    }
+  },
+  "install": {
+    "title": "Install"
+  },
+  "brand": {
+    "title": "Made by Kurashina Design",
+    "description": "machi-postal is designed, built, and maintained by Kurashina Design. The code is under the MIT License. It is not affiliated with or endorsed by Japan Post.",
+    "link": "Kurashina Design on GitHub"
+  },
+  "examples": {
+    "title": "Examples",
+    "description": "The same task in Node.js, Python, and Java, with its output. Each example also has a demo you can try in your browser, running the library's own code and data.",
+    "tryIt": "Try it",
+    "categories": {
+      "forms": "Forms",
+      "data": "Data"
+    },
+    "categoryDescriptions": {
+      "forms": "Fill in an address form, offer choices, and show the right hint.",
+      "data": "Find businesses, check stored addresses, and add addresses to a list."
+    }
+  },
+  "demo": {
+    "state": "Returned values",
+    "loadError": "The data could not be loaded. Change the input to try again.",
+    "code": "Postal code",
+    "prefecture": "Prefecture",
+    "city": "City",
+    "town": "Town",
+    "examples": {
+      "autofill": {
+        "help": "Change it to 011-0951 and the town is cleared. Type a town, then retype the code as ０１１－０９５１: your town stays."
+      },
+      "choose-city": {
+        "help": "Try 498-0000 or 100-0001.",
+        "choose": "Choose the city",
+        "nothing": "There is nothing to choose for this code."
+      },
+      "form-hints": {
+        "help": "Try 170-0014, 060-0000, 004-0000, or 498-0000.",
+        "original": "Original text: {text}",
+        "filled": "Enter the rest of the address.",
+        "no_town": "Enter the town, if there is one.",
+        "multiple_towns": "Enter the town.",
+        "multiple_cities": "Choose the city.",
+        "multiple_prefectures": "Choose the prefecture and city.",
+        "not_found": "Check the postal code."
+      },
+      "business": {
+        "help": "Try 100-8370, which ten businesses share.",
+        "none": "No business has this code of its own."
+      },
+      "check-address": {
+        "label": "Postal code, prefecture, and city, one row per line",
+        "ok": "ok",
+        "mismatch": "mismatch",
+        "unknown": "unknown code"
+      },
+      "fill-csv": {
+        "in": "CSV in",
+        "out": "CSV out"
+      }
+    }
+  },
+  "docs": {
+    "toc": "On this page"
+  },
+  "footer": {
+    "label": "Footer",
+    "about": "machi-postal is open source by Kurashina Design (MIT)",
+    "read": "Read",
+    "gettingStarted": "Getting started",
+    "emptyReason": "Why a field is empty",
+    "install": "Install",
+    "changelog": "Changelog",
+    "connect": "Connect",
+    "source": "Source: Japan Post postal code data (processed by Kurashina Design for machi-postal)",
+    "copyright": "© 2026 Tomohiro Kaneda (Kurashina Design)"
+  },
+  "notFound": "Page not found"
+}

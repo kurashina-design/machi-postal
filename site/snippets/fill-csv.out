@@ -1,0 +1,5 @@
+id,postal_code,prefecture,city,town,note
+1,1000001,東京都,千代田区,千代田,
+2,０６０－０８１０,北海道,札幌市北区,北十条西,
+3,011-0951,秋田県,秋田市,,multiple_towns
+4,0000000,,,,not_found

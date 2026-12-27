@@ -1,0 +1,68 @@
+name: Pages
+
+# Publishes site/ to https://machi-postal.kurashina.jp/.
+#
+# The pages state the version in package.json, so new data alone does not
+# publish the site: it follows when the Release workflow has succeeded.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - index.js
+      - index.d.ts
+      - .github/workflows/pages.yml
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      # The demos must give the library's results.
+      - run: npm test
+      # The site is meant for the root of a custom domain, so no base URL is needed.
+      # The domain is set in Settings → Pages, not in a CNAME file.
+      - run: npx nuxt generate
+      # A site without a sitemap must not be deployed.
+      - uses: kurashina-design/.github/actions/check-site@main
+        with:
+          path: site/.output/public
+          origin: https://machi-postal.kurashina.jp
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/.output/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

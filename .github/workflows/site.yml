@@ -1,0 +1,53 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  examples:
+    # The website's examples print the same in all three languages, and its pages show the real results.
+    name: Website examples
+    # 24.04 is the newest image with Python 3.9.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # Build with 17 (the last one is the default) and run on 8.
+          java-version: |
+            8
+            17
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.9'
+      - run: python scripts/site_snippets.py check --java "$JAVA_HOME_8_X64/bin/java"
+
+  build:
+    name: Website build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npx nuxt typecheck
+      - run: npx nuxt generate

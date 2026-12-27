@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@source "../../../content/**/*";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+}
+
+/* Sky is a light color. Two steps darker, text and buttons stay readable on white. */
+:root {
+  --ui-primary: var(--ui-color-primary-700);
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+}
+
+:lang(ja) {
+  line-break: strict;
+}
+
+/* Keep the label column of documentation tables readable on narrow screens. */
+main table th:first-child,
+main table td:first-child {
+  min-width: 7rem;
+}
+
+/* A value in the live values panel that just changed. */
+@keyframes demo-changed {
+  from {
+    background-color: color-mix(in oklab, var(--ui-primary) 25%, transparent);
+  }
+  to {
+    background-color: color-mix(in oklab, var(--ui-bg-elevated) 60%, transparent);
+  }
+}
+.demo-changed {
+  animation: demo-changed 1.2s ease-out;
+}
+
+/* Faint wild geese (karigane) behind the hero. A letter is also called a goose's letter in Japanese.
+   The pattern is a mask, so its color follows the light and dark themes. */
+.hero-karigane {
+  background-color: var(--ui-border);
+  mask-image: url("../images/karigane.svg"), radial-gradient(ellipse at top, black 30%, transparent 75%);
+  mask-size: 100px 80px, 100% 100%;
+  mask-repeat: repeat, no-repeat;
+  mask-composite: intersect;
+}

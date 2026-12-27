@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="96" viewBox="0 0 120 96">
+  <!-- One tile of karigane, wild geese in flight. The second bird is half a tile away, so the rows alternate. -->
+  <defs>
+    <path id="g" d="M0 9C-4-1-13-7-27-7c9 3 15 8 18 15 2 4 5 7 9 7s7-3 9-7c3-7 9-12 18-15C13-7 4-1 0 9Z"/>
+  </defs>
+  <use href="#g" x="30" y="22"/>
+  <use href="#g" x="90" y="70"/>
+</svg>
