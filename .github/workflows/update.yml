@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 21 1 * *'
   workflow_dispatch:
+    inputs:
+      large-change:
+        description: Accept a change of more than 1% of the rows, after checking that it is real
+        type: boolean
+        default: false
   pull_request:
   push:
     branches: [main]
@@ -38,6 +43,8 @@ jobs:
       - name: Refresh from Japan Post
         id: refresh
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          LARGE_CHANGE: ${{ inputs.large-change && '--large-change' || '' }}
         run: |
           # Saves the file and prints its Last-Modified header.
           download() {
@@ -46,7 +53,7 @@ jobs:
           }
           address=$(download utf/zip/utf_ken_all.zip postal.zip)
           office=$(download office/zip/jigyosyo.zip office.zip)
-          python3 update.py postal.zip office.zip
+          python3 update.py $LARGE_CHANGE postal.zip office.zip
           echo "address-date=$address" >> "$GITHUB_OUTPUT"
           echo "office-date=$office" >> "$GITHUB_OUTPUT"
       - run: TEST_JAVA="$JAVA_HOME_8_X64/bin/java" sh tests/check.sh

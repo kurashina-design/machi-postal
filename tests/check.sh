@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 python3 release.py check
+PYTHONPATH=. python3 tests/test_update.py
 expected=$(mktemp)
 classes=$(mktemp -d)
 trap 'rm -rf "$expected" "$classes"' EXIT
