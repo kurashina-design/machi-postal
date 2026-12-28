@@ -54,8 +54,9 @@
   </build>
   <profiles>
     <!-- mvn -P central-release clean deploy: the sources and javadoc JARs, signatures, and the upload that
-         Maven Central requires. Run by hand with the Portal token in ~/.m2/settings.xml (server "central") and
-         the signing key in gpg-agent. CI builds this profile with -Dgpg.skip and without deploying. -->
+         Maven Central requires. release.yml runs it with the token and the signing key of the environment
+         maven-central. By hand, it takes the Portal token in ~/.m2/settings.xml (server "central") and the
+         key in gpg-agent. CI builds this profile with -Dgpg.skip and without deploying. -->
     <profile>
       <id>central-release</id>
       <build>

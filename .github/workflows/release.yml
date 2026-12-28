@@ -1,13 +1,15 @@
 name: Release
 
-# Publishes a version tag (for example v1.20261130.0) to PyPI and npm.
+# Publishes a version tag (for example v1.20261130.0) to PyPI, npm, and Maven
+# Central.
 #
 # The monthly data update starts this workflow by itself when the repository
 # variable AUTO_RELEASE is "true". To start it by hand, open the Actions tab,
 # choose the tag under "Use workflow from", and pick the target. Either way
 # nothing is published until a reviewer of the GitHub environment approves.
-# Maven Central is released by hand (mvn -P central-release clean deploy), and
-# the first npm version too.
+# For Maven Central, the approval signs and uploads the version. It is public
+# only after someone presses Publish on central.sonatype.com (autoPublish in
+# pom.xml). The first npm version is published by hand.
 #
 # The workflow file name and environment names are registered as trusted
 # publishers on PyPI, TestPyPI, and npm. Renaming them breaks publishing.
@@ -16,13 +18,14 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Registry to publish to (all = pypi and npm)
+        description: Registry to publish to (all = pypi, npm, and maven-central)
         type: choice
         required: true
         options:
           - testpypi
           - pypi
           - npm
+          - maven-central
           - all
 
 permissions:
@@ -57,7 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.target }}
         run: |
-          [ "$TARGET" = all ] && TARGET='pypi npm'
+          [ "$TARGET" = all ] && TARGET='pypi npm maven-central'
           for name in $TARGET; do
             count=$(gh api "repos/$GITHUB_REPOSITORY/environments/$name" \
               --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length') || count=0
@@ -83,7 +86,7 @@ jobs:
 
   python-dist:
     needs: check
-    if: inputs.target != 'npm'
+    if: inputs.target != 'npm' && inputs.target != 'maven-central'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -164,3 +167,32 @@ jobs:
       # Trusted publishing authenticates with OIDC and adds provenance
       # automatically. No token is used.
       - run: npm publish --access public
+
+  maven-central:
+    needs: check
+    if: inputs.target == 'maven-central' || inputs.target == 'all'
+    runs-on: ubuntu-24.04
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/publishing/deployments
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Writes a settings.xml that names the two variables, not their values.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          server-id: central
+          server-username-env-var: CENTRAL_USERNAME
+          server-password-env-var: CENTRAL_PASSWORD
+      # The secrets exist only in this step. The bc signer reads the key from
+      # the environment, so it is never written to disk.
+      - name: Sign, upload, and validate
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: mvn -B -ntp -P central-release -Dgpg.signer=bc -Dgpg.bestPractices=true clean deploy
