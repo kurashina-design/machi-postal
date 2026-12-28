@@ -11,6 +11,9 @@ name: Release
 # only after someone presses Publish on central.sonatype.com (autoPublish in
 # pom.xml). The first npm version is published by hand.
 #
+# After all three succeed, the target "all" also creates the GitHub release. If
+# a registry was published another way, run the target github-release.
+#
 # The workflow file name and environment names are registered as trusted
 # publishers on PyPI, TestPyPI, and npm. Renaming them breaks publishing.
 
@@ -18,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Registry to publish to (all = pypi, npm, and maven-central)
+        description: Registry to publish to (all = pypi, npm, maven-central, and github-release)
         type: choice
         required: true
         options:
@@ -26,6 +29,7 @@ on:
           - pypi
           - npm
           - maven-central
+          - github-release
           - all
 
 permissions:
@@ -60,7 +64,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.target }}
         run: |
-          [ "$TARGET" = all ] && TARGET='pypi npm maven-central'
+          case "$TARGET" in
+            all) TARGET='pypi npm maven-central' ;;
+            github-release) TARGET= ;;
+          esac
           for name in $TARGET; do
             count=$(gh api "repos/$GITHUB_REPOSITORY/environments/$name" \
               --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length') || count=0
@@ -86,7 +93,7 @@ jobs:
 
   python-dist:
     needs: check
-    if: inputs.target != 'npm' && inputs.target != 'maven-central'
+    if: contains(fromJSON('["testpypi", "pypi", "all"]'), inputs.target)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -196,3 +203,25 @@ jobs:
           MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
         run: mvn -B -ntp -P central-release -Dgpg.signer=bc -Dgpg.bestPractices=true clean deploy
+
+  github-release:
+    needs: [check, pypi, npm, maven-central]
+    # Without a status function, skipped jobs in "needs" would skip this one too.
+    if: >-
+      !cancelled() && needs.check.result == 'success' && (inputs.target == 'github-release' ||
+      (inputs.target == 'all' && needs.pypi.result == 'success' &&
+      needs.npm.result == 'success' && needs.maven-central.result == 'success'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Create the GitHub release from the changelogs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 release.py notes > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "machi-postal ${GITHUB_REF_NAME#v}" --notes-file notes.md
