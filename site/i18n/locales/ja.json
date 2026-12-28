@@ -1,0 +1,147 @@
+{
+  "nav": {
+    "searchPlaceholder": "ドキュメントと使用例を検索",
+    "docs": "ドキュメント",
+    "examples": "使用例",
+    "github": "GitHub リポジトリ",
+    "language": "English",
+    "languageLabel": "英語に切り替える"
+  },
+  "hero": {
+    "badge": "Kurashina Design · MIT License",
+    "title": "郵便番号から、​住所を​確実な​ところまで",
+    "description": "日本の郵便番号から住所を調べ、入力フォームの住所を補完するライブラリです。日本郵便の公式データから作った同じデータを Node.js・Python・Java のパッケージに同梱し、オフラインで動きます。",
+    "examples": "使用例を見る",
+    "start": "はじめる",
+    "demoTitle": "郵便番号で試す",
+    "samples": "郵便番号の例",
+    "enter": "郵便番号を入力してください。",
+    "notFound": "収録されている郵便番号ではありません。"
+  },
+  "reasons": {
+    "filled": "すべての項目が決まりました。丁目や番地は続けて入力します。",
+    "no_town": "公式データに町域名がないので、town は空です。",
+    "multiple_towns": "町域が複数あるので、town は空です。",
+    "multiple_cities": "市区町村が複数あるので、city と town は空です。",
+    "multiple_prefectures": "都道府県が複数あるので、すべての項目が空です。"
+  },
+  "stats": {
+    "codes": "郵便番号",
+    "businesses": "事業所の収録件数",
+    "languages": "言語で同じデータ",
+    "asOf": "データの公表日"
+  },
+  "features": {
+    "title": "machi-postal を選ぶ理由",
+    "certain": {
+      "title": "確実なところまでを補完",
+      "description": "1つの郵便番号が、複数の町域や市区町村、都道府県にまたがることがあります。autocomplete は、全候補に共通する部分だけを返します。"
+    },
+    "reasons": {
+      "title": "空欄の理由がわかる",
+      "description": "emptyReason で、町域が複数あるのか、町域名がないのかを区別できます。フォームの案内を出し分けられます。"
+    },
+    "clean": {
+      "title": "フォーム向けに整えた文言",
+      "description": "「以下に掲載がない場合」のような説明文や、「（１〜４丁目）」のような範囲は、入力欄に入りません。"
+    },
+    "original": {
+      "title": "原文も確認できる",
+      "description": "lookup は、事業所の個別郵便番号も含めて、収録された内容を原文のまま全件返します。"
+    },
+    "input": {
+      "title": "普段の書き方のまま",
+      "description": "100-0001 だけでなく、１００－０００１ や 〒100-0001 でも検索できます。"
+    },
+    "offline": {
+      "title": "オフラインで、依存なし",
+      "description": "データはパッケージに入っています。外部への通信はなく、ほかのライブラリも要りません。"
+    }
+  },
+  "home": {
+    "examples": {
+      "title": "フォームとデータのための使用例",
+      "description": "どの使用例もこのサイトで動き、Node.js・Python・Java の3言語で同じ出力になるコードが付いています。",
+      "link": "すべての使用例"
+    }
+  },
+  "install": {
+    "title": "インストール"
+  },
+  "brand": {
+    "title": "Kurashina Design が開発",
+    "description": "machi-postal は Kurashina Design が設計・開発・保守しています。コードは MIT License です。日本郵便とは関係のない、独立したプロジェクトです。",
+    "link": "GitHub の Kurashina Design"
+  },
+  "examples": {
+    "title": "使用例",
+    "description": "同じ処理を Node.js・Python・Java で書いたコードと、その出力です。どの例にも、ブラウザで試せるデモがあります。デモは、ライブラリと同じコードとデータで動きます。",
+    "tryIt": "試す",
+    "categories": {
+      "forms": "フォーム",
+      "data": "データ"
+    },
+    "categoryDescriptions": {
+      "forms": "住所フォームの補完、選択肢の表示、案内の出し分け。",
+      "data": "事業所の検索、保存済みの住所の確認、一覧への住所の追加。"
+    }
+  },
+  "demo": {
+    "state": "返ってきた値",
+    "loadError": "データを読み込めませんでした。入力を変えると、もう一度読み込みます。",
+    "code": "郵便番号",
+    "prefecture": "都道府県",
+    "city": "市区町村",
+    "town": "町域",
+    "examples": {
+      "autofill": {
+        "help": "011-0951 に変えると、町域は空に戻ります。町域を入力してから ０１１－０９５１ と打ち直しても、入力した町域は残ります。"
+      },
+      "choose-city": {
+        "help": "498-0000 や 100-0001 も試してください。",
+        "choose": "市区町村を選んでください",
+        "nothing": "この番号に、選ぶものはありません。"
+      },
+      "form-hints": {
+        "help": "170-0014、060-0000、004-0000、498-0000 も試してください。",
+        "original": "原文：{text}",
+        "filled": "続きの住所を入力してください。",
+        "no_town": "町域があれば入力してください。",
+        "multiple_towns": "町域を入力してください。",
+        "multiple_cities": "市区町村を選んでください。",
+        "multiple_prefectures": "都道府県と市区町村を選んでください。",
+        "not_found": "郵便番号を確認してください。"
+      },
+      "business": {
+        "help": "10件の事業所が共有する 100-8370 も試してください。",
+        "none": "この番号に、事業所の個別郵便番号としての収録はありません。"
+      },
+      "check-address": {
+        "label": "1行に1件（郵便番号,都道府県,市区町村）",
+        "ok": "一致",
+        "mismatch": "不一致",
+        "unknown": "番号なし"
+      },
+      "fill-csv": {
+        "in": "入力の CSV",
+        "out": "出力の CSV"
+      }
+    }
+  },
+  "docs": {
+    "toc": "このページの内容"
+  },
+  "footer": {
+    "label": "フッター",
+    "about": "machi-postal は Kurashina Design のオープンソース（MIT）",
+    "read": "読む",
+    "gettingStarted": "はじめに",
+    "emptyReason": "空欄の理由",
+    "install": "入手する",
+    "changelog": "変更履歴",
+    "connect": "つながる",
+    "source": "出典: 日本郵便「郵便番号データ」（Kurashina Design が machi-postal で加工）",
+    "copyright": "© 2026 Tomohiro Kaneda (Kurashina Design)"
+  },
+  "notFound": "ページが見つかりません"
+}
