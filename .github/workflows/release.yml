@@ -11,8 +11,9 @@ name: Release
 # only after someone presses Publish on central.sonatype.com (autoPublish in
 # pom.xml). The first npm version is published by hand.
 #
-# After all three succeed, the target "all" also creates the GitHub release. If
-# a registry was published another way, run the target github-release.
+# After all three succeed, the target "all" also creates the GitHub release and
+# updates the website. If a registry was published another way, run the target
+# github-release.
 #
 # The workflow file name and environment names are registered as trusted
 # publishers on PyPI, TestPyPI, and npm. Renaming them breaks publishing.
@@ -213,6 +214,7 @@ jobs:
       needs.npm.result == 'success' && needs.maven-central.result == 'success'))
     runs-on: ubuntu-24.04
     permissions:
+      actions: write
       contents: write
     steps:
       - uses: actions/checkout@v7
@@ -225,3 +227,9 @@ jobs:
           python3 release.py notes > notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "machi-postal ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      # update.yml starts this workflow with GITHUB_TOKEN, and then its end starts
+      # no workflow_run. A dispatch does work.
+      - name: Update the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

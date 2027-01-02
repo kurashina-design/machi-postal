@@ -3,7 +3,7 @@ name: Pages
 # Publishes site/ to https://machi-postal.kurashina.jp/.
 #
 # The pages state the version in package.json, so new data alone does not
-# publish the site: it follows when the Release workflow has succeeded.
+# publish the site: release.yml starts this workflow after the GitHub release.
 
 on:
   push:
@@ -13,9 +13,6 @@ on:
       - index.js
       - index.d.ts
       - .github/workflows/pages.yml
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +24,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
