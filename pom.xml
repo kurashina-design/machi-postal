@@ -109,8 +109,9 @@
             <extensions>true</extensions>
             <configuration>
               <publishingServerId>central</publishingServerId>
-              <!-- Upload and validate, then stop: the deployment is published by hand on central.sonatype.com. -->
-              <autoPublish>false</autoPublish>
+              <!-- Once uploaded and valid, the version is published, which cannot be undone. In release.yml,
+                   the approval of the environment maven-central comes before the upload. -->
+              <autoPublish>true</autoPublish>
               <waitUntil>validated</waitUntil>
             </configuration>
           </plugin>

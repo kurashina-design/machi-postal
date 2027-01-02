@@ -7,9 +7,9 @@ name: Release
 # variable AUTO_RELEASE is "true". To start it by hand, open the Actions tab,
 # choose the tag under "Use workflow from", and pick the target. Either way
 # nothing is published until a reviewer of the GitHub environment approves.
-# For Maven Central, the approval signs and uploads the version. It is public
-# only after someone presses Publish on central.sonatype.com (autoPublish in
-# pom.xml). The first npm version is published by hand.
+# Maven Central publishes the upload by itself once it is valid (autoPublish in
+# pom.xml), some minutes after the job ends. The first npm version is published
+# by hand.
 #
 # After all three succeed, the target "all" also creates the GitHub release and
 # updates the website. If a registry was published another way, run the target
@@ -197,7 +197,7 @@ jobs:
           server-password-env-var: CENTRAL_PASSWORD
       # The secrets exist only in this step. The bc signer reads the key from
       # the environment, so it is never written to disk.
-      - name: Sign, upload, and validate
+      - name: Sign, upload, and publish
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
