@@ -18,6 +18,12 @@ breaking changes.
 
 ## [Unreleased]
 
+## [1.20261228.0] - 2027-01-02
+
+### Changed
+
+- Updated the bundled data to the Japan Post files published on 2026-12-28.
+
 ## [1.20261130.0] - 2026-12-27
 
 ### Added

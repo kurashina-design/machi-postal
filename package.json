@@ -1,6 +1,6 @@
 {
   "name": "@kurashina-design/machi-postal",
-  "version": "1.20261130.0",
+  "version": "1.20261228.0",
   "description": "Offline Japanese postal code lookup and address autocomplete for Java, Node.js, and Python, built from the official Japan Post data / 日本郵便の公式データによる、郵便番号の住所検索と住所補完のオフラインライブラリ（Java・Node.js・Python）",
   "author": {
     "name": "Tomohiro Kaneda (Kurashina Design)",
